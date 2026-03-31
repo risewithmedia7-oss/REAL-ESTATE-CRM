@@ -14,7 +14,7 @@ const Properties = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="text-center mb-16"
+            className="text-center mb-16 glass-panel rounded-sm py-12 px-6"
           >
             <p className="font-sans text-xs uppercase tracking-[0.4em] text-primary mb-4">
               Our Collection
