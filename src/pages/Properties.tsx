@@ -6,7 +6,7 @@ import { properties } from "@/lib/properties";
 
 const Properties = () => {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen page-gradient-bg">
       <Navbar />
       <div className="pt-32 pb-24 px-6">
         <div className="container mx-auto">
@@ -14,7 +14,7 @@ const Properties = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="text-center mb-16 glass-panel rounded-sm py-12 px-6"
+            className="text-center mb-16 glass-panel-strong rounded-sm py-12 px-6"
           >
             <p className="font-sans text-xs uppercase tracking-[0.4em] text-primary mb-4">
               Our Collection
