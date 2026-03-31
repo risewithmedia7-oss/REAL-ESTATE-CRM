@@ -67,19 +67,26 @@
 
 @layer components {
   .glass-panel {
-    background: hsla(var(--glass-bg));
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid hsla(var(--glass-border));
-    box-shadow: var(--glass-shadow);
+    background: hsla(35, 30%, 98%, 0.35);
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    border: 1px solid hsla(0, 0%, 100%, 0.45);
+    box-shadow:
+      0 8px 32px 0 hsla(15, 20%, 15%, 0.08),
+      inset 0 1px 1px 0 hsla(0, 0%, 100%, 0.6),
+      inset 0 -1px 2px 0 hsla(15, 20%, 15%, 0.04);
   }
 
   .glass-panel-strong {
-    background: hsla(35, 30%, 96%, 0.8);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid hsla(35, 30%, 96%, 0.4);
-    box-shadow: var(--glass-shadow), inset 0 1px 0 0 hsla(35, 30%, 100%, 0.3);
+    background: hsla(35, 30%, 98%, 0.5);
+    backdrop-filter: blur(24px) saturate(1.6);
+    -webkit-backdrop-filter: blur(24px) saturate(1.6);
+    border: 1px solid hsla(0, 0%, 100%, 0.55);
+    box-shadow:
+      0 12px 40px 0 hsla(15, 20%, 15%, 0.1),
+      0 2px 8px 0 hsla(15, 20%, 15%, 0.05),
+      inset 0 2px 2px 0 hsla(0, 0%, 100%, 0.7),
+      inset 0 -1px 3px 0 hsla(15, 20%, 15%, 0.06);
   }
 
   .luxury-gradient {
