@@ -13,7 +13,7 @@ const FeaturedProperties = () => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="text-center mb-16"
+          className="text-center mb-16 glass-panel rounded-sm py-12 px-6"
         >
           <p className="font-sans text-xs uppercase tracking-[0.4em] text-primary mb-4">
             Portfolio
@@ -40,7 +40,7 @@ const FeaturedProperties = () => {
         >
           <Link
             to="/properties"
-            className="inline-flex items-center gap-3 px-8 py-4 border border-primary text-primary font-sans text-sm uppercase tracking-widest font-medium rounded-sm transition-all duration-300 hover:bg-primary hover:text-primary-foreground"
+            className="inline-flex items-center gap-3 px-8 py-4 glass-panel-strong border border-primary text-primary font-sans text-sm uppercase tracking-widest font-medium rounded-sm transition-all duration-300 hover:bg-primary hover:text-primary-foreground"
           >
             View All Properties
             <ArrowRight size={16} />

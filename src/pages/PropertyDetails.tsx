@@ -32,7 +32,7 @@ const PropertyDetails = () => {
           >
             <Link
               to="/properties"
-              className="inline-flex items-center gap-2 font-sans text-sm text-muted-foreground hover:text-primary transition-colors mb-8"
+              className="inline-flex items-center gap-2 font-sans text-sm text-muted-foreground hover:text-primary transition-colors mb-8 glass-panel rounded-sm px-4 py-2"
             >
               <ArrowLeft size={16} />
               Back to Properties
@@ -45,7 +45,7 @@ const PropertyDetails = () => {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
-                className="overflow-hidden rounded-sm"
+                className="overflow-hidden rounded-sm glass-panel p-2"
               >
                 <img
                   src={property.image}
