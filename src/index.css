@@ -67,26 +67,46 @@
 
 @layer components {
   .glass-panel {
-    background: hsla(35, 30%, 98%, 0.35);
-    backdrop-filter: blur(18px) saturate(1.4);
-    -webkit-backdrop-filter: blur(18px) saturate(1.4);
-    border: 1px solid hsla(0, 0%, 100%, 0.45);
+    background: hsla(0, 0%, 100%, 0.45);
+    backdrop-filter: blur(20px) saturate(1.5);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    border: 1px solid hsla(0, 0%, 100%, 0.6);
     box-shadow:
-      0 8px 32px 0 hsla(15, 20%, 15%, 0.08),
-      inset 0 1px 1px 0 hsla(0, 0%, 100%, 0.6),
-      inset 0 -1px 2px 0 hsla(15, 20%, 15%, 0.04);
+      0 8px 32px 0 hsla(15, 20%, 15%, 0.07),
+      0 1px 3px 0 hsla(15, 20%, 15%, 0.04),
+      inset 0 1px 2px 0 hsla(0, 0%, 100%, 0.8),
+      inset 0 -1px 2px 0 hsla(15, 20%, 15%, 0.03);
   }
 
   .glass-panel-strong {
-    background: hsla(35, 30%, 98%, 0.5);
-    backdrop-filter: blur(24px) saturate(1.6);
-    -webkit-backdrop-filter: blur(24px) saturate(1.6);
-    border: 1px solid hsla(0, 0%, 100%, 0.55);
+    background: hsla(0, 0%, 100%, 0.55);
+    backdrop-filter: blur(28px) saturate(1.8);
+    -webkit-backdrop-filter: blur(28px) saturate(1.8);
+    border: 1px solid hsla(0, 0%, 100%, 0.7);
     box-shadow:
-      0 12px 40px 0 hsla(15, 20%, 15%, 0.1),
-      0 2px 8px 0 hsla(15, 20%, 15%, 0.05),
-      inset 0 2px 2px 0 hsla(0, 0%, 100%, 0.7),
-      inset 0 -1px 3px 0 hsla(15, 20%, 15%, 0.06);
+      0 16px 48px 0 hsla(15, 20%, 15%, 0.1),
+      0 4px 12px 0 hsla(15, 20%, 15%, 0.06),
+      inset 0 2px 3px 0 hsla(0, 0%, 100%, 0.9),
+      inset 0 -1px 4px 0 hsla(15, 20%, 15%, 0.05);
+  }
+
+  .glass-panel-neumorphic {
+    background: hsla(0, 0%, 100%, 0.4);
+    backdrop-filter: blur(16px) saturate(1.4);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    border: 1px solid hsla(0, 0%, 100%, 0.5);
+    box-shadow:
+      6px 6px 16px 0 hsla(15, 20%, 15%, 0.08),
+      -4px -4px 12px 0 hsla(0, 0%, 100%, 0.7),
+      inset 0 1px 2px 0 hsla(0, 0%, 100%, 0.6);
+  }
+
+  .page-gradient-bg {
+    background:
+      radial-gradient(ellipse at 20% 20%, hsla(33, 50%, 71%, 0.15) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 60%, hsla(13, 70%, 35%, 0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 90%, hsla(33, 50%, 71%, 0.1) 0%, transparent 60%),
+      hsl(var(--background));
   }
 
   .luxury-gradient {

@@ -14,14 +14,14 @@ const PropertyDetails = () => {
 
   if (!property) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen page-gradient-bg flex items-center justify-center">
         <p className="font-sans text-muted-foreground">Property not found.</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen page-gradient-bg">
       <Navbar />
 
       <div className="pt-24 pb-24 px-6">
@@ -32,7 +32,7 @@ const PropertyDetails = () => {
           >
             <Link
               to="/properties"
-              className="inline-flex items-center gap-2 font-sans text-sm text-muted-foreground hover:text-primary transition-colors mb-8 glass-panel rounded-sm px-4 py-2"
+              className="inline-flex items-center gap-2 font-sans text-sm text-muted-foreground hover:text-primary transition-all duration-300 mb-8 glass-panel-neumorphic rounded-sm px-5 py-2.5 hover:shadow-lg"
             >
               <ArrowLeft size={16} />
               Back to Properties
@@ -45,12 +45,12 @@ const PropertyDetails = () => {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
-                className="overflow-hidden rounded-sm glass-panel p-2"
+                className="overflow-hidden rounded-sm glass-panel-strong p-3"
               >
                 <img
                   src={property.image}
                   alt={property.title}
-                  className="w-full aspect-[16/10] object-cover"
+                  className="w-full aspect-[16/10] object-cover rounded-sm"
                   width={800}
                   height={600}
                 />
@@ -60,6 +60,7 @@ const PropertyDetails = () => {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
+                className="glass-panel-strong rounded-sm p-8"
               >
                 <h1 className="font-serif text-4xl md:text-5xl font-bold text-foreground mb-3">
                   {property.title}
@@ -69,7 +70,7 @@ const PropertyDetails = () => {
                   <span className="font-sans text-sm">{property.location}</span>
                 </div>
 
-                <div className="flex flex-wrap gap-6 mb-8 p-5 glass-panel-strong rounded-sm">
+                <div className="flex flex-wrap gap-6 mb-8 p-5 glass-panel-neumorphic rounded-sm">
                   <div className="flex items-center gap-2">
                     <Bed size={18} className="text-primary" />
                     <span className="font-sans text-sm">{property.bedrooms} Bedrooms</span>
@@ -95,7 +96,7 @@ const PropertyDetails = () => {
                   {property.features.map((feature) => (
                     <div
                       key={feature}
-                      className="px-4 py-3 glass-panel rounded-sm font-sans text-sm text-foreground"
+                      className="px-4 py-3 glass-panel-neumorphic rounded-sm font-sans text-sm text-foreground transition-all duration-300 hover:shadow-lg hover:translate-y-[-1px]"
                     >
                       {feature}
                     </div>
@@ -120,7 +121,7 @@ const PropertyDetails = () => {
                   </p>
                 </div>
 
-                <div className="border-t border-border pt-5">
+                <div className="border-t border-border/50 pt-5">
                   <div className="flex items-center gap-2 text-muted-foreground mb-4">
                     <Phone size={16} />
                     <span className="font-sans text-sm">{property.phone}</span>
@@ -128,14 +129,14 @@ const PropertyDetails = () => {
 
                   <button
                     onClick={() => setBookingOpen(true)}
-                    className="w-full py-3.5 bg-primary text-primary-foreground font-sans text-sm uppercase tracking-widest font-medium rounded-sm transition-all duration-300 hover:shadow-lg hover:shadow-primary/20"
+                    className="w-full py-3.5 bg-primary text-primary-foreground font-sans text-sm uppercase tracking-widest font-medium rounded-sm transition-all duration-300 hover:shadow-xl hover:shadow-primary/25 hover:translate-y-[-1px]"
                   >
                     Book a Call
                   </button>
 
                   <a
                     href={`tel:${property.phone}`}
-                    className="w-full mt-3 py-3.5 border border-primary text-primary font-sans text-sm uppercase tracking-widest font-medium rounded-sm transition-all duration-300 hover:bg-primary hover:text-primary-foreground flex items-center justify-center gap-2"
+                    className="w-full mt-3 py-3.5 glass-panel-neumorphic text-primary font-sans text-sm uppercase tracking-widest font-medium rounded-sm transition-all duration-300 hover:shadow-lg hover:translate-y-[-1px] flex items-center justify-center gap-2"
                   >
                     <Phone size={14} />
                     Call Now
