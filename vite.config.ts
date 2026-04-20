@@ -11,6 +11,9 @@ export default defineConfig(() => ({
       overlay: false,
     },
   },
+  preview: {
+    allowedHosts: ["crm-uw97.onrender.com"],
+  },
   plugins: [react()],
   resolve: {
     alias: {
