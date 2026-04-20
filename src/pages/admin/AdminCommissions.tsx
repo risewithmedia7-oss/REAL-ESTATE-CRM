@@ -4,6 +4,7 @@ import { AlertCircle, CheckCircle, Clock, IndianRupee, Loader2, Send, TrendingUp
 import { Button } from "@/components/ui/button";
 import { commissionAPI } from "@/lib/api";
 import { queryKeys } from "@/utils/queryConfig";
+import { useCompanyId } from "@/hooks/useCompanyId";
 
 interface Commission {
   _id: string;
@@ -29,11 +30,13 @@ export default function AdminCommissions() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
   const limit = 20;
+  const companyId = useCompanyId();
 
   const { data: commissionsData, isLoading, error, isFetching } = useQuery({
-    queryKey: queryKeys.commissions.list({ status: statusFilter, page, limit }),
+    queryKey: queryKeys.commissions.list({ status: statusFilter, page, limit, companyId }),
     queryFn: () =>
       commissionAPI.getAll({
+        companyId,
         status: statusFilter === "all" ? undefined : statusFilter,
         page,
         limit,

@@ -4,6 +4,7 @@ import { AlertCircle, Calendar, Clock, Loader2, MapPin, MessageSquare, Plus, Use
 import { Button } from "@/components/ui/button";
 import { visitAPI } from "@/lib/api";
 import { queryKeys } from "@/utils/queryConfig";
+import { useCompanyId } from "@/hooks/useCompanyId";
 
 interface Visit {
   _id: string;
@@ -24,10 +25,11 @@ const statusColors: Record<Visit["status"], string> = {
 
 export default function AdminVisits() {
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split("T")[0]);
+  const companyId = useCompanyId();
 
   const { data: visitsData, isLoading, error } = useQuery({
-    queryKey: queryKeys.visits.all,
-    queryFn: () => visitAPI.getAll(),
+    queryKey: queryKeys.visits.all(companyId),
+    queryFn: () => visitAPI.getAll({ companyId }),
   });
 
   const visitPayload = visitsData?.data;

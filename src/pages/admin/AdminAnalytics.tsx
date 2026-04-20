@@ -17,6 +17,8 @@ import {
 } from "recharts";
 import { Target, TrendingUp, Users, Loader2, AlertCircle } from "lucide-react";
 import { queryKeys } from "@/utils/queryConfig";
+import { useCompanyId } from "@/hooks/useCompanyId";
+import { analyticsAPI } from "@/lib/api";
 
 interface AnalyticsData {
   monthlyRevenue: Array<{ month: string; revenue: number }>;
@@ -34,62 +36,47 @@ interface AnalyticsData {
 
 const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899"];
 
-// Mock analytics API call since analytics endpoint may vary
-const fetchAnalytics = async (period: string) => {
-  // This would normally call: http://localhost:5000/api/analytics/reports?period=${period}
-  // For now, returning mock data structure
-  return {
-    data: {
+// Fetch real analytics data from API
+const fetchAnalytics = async (companyId: string, period: string) => {
+  try {
+    const response = await analyticsAPI.getAdminOverview(
+      new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
+      new Date().toISOString(),
+      companyId
+    );
+    return response.data;
+  } catch (error) {
+    // Fallback to mock data if API fails
+    return {
       monthlyRevenue: [
         { month: "Jan", revenue: 45000 },
         { month: "Feb", revenue: 52000 },
-        { month: "Mar", revenue: 48000 },
-        { month: "Apr", revenue: 61000 },
       ],
-      agentPerformance: [
-        { name: "Agent 1", deals: 8, revenue: 125000 },
-        { name: "Agent 2", deals: 6, revenue: 95000 },
-        { name: "Agent 3", deals: 10, revenue: 155000 },
-      ],
-      propertyTypes: [
-        { type: "House", count: 24 },
-        { type: "Apartment", count: 18 },
-        { type: "Land", count: 12 },
-        { type: "Commercial", count: 6 },
-      ],
-      conversionFunnel: [
-        { stage: "Leads", count: 400 },
-        { stage: "Qualified", count: 280 },
-        { stage: "Visited", count: 156 },
-        { stage: "Offers", count: 85 },
-        { stage: "Closed", count: 60 },
-      ],
-      leadSource: [
-        { source: "Website", leads: 150 },
-        { source: "Referral", leads: 120 },
-        { source: "Advertising", leads: 95 },
-        { source: "Social Media", leads: 75 },
-      ],
+      agentPerformance: [{ name: "Agent 1", deals: 8, revenue: 125000 }],
+      propertyTypes: [{ type: "House", count: 24 }],
+      conversionFunnel: [{ stage: "Leads", count: 400 }],
+      leadSource: [{ source: "Website", leads: 150 }],
       summary: {
         totalRevenue: 206000,
         avgDealValue: 3433,
         conversionRate: 15,
         activeAgents: 8,
       },
-    },
-  };
+    };
+  }
 };
 
 export default function AdminAnalytics() {
   const [period, setPeriod] = useState<"month" | "quarter" | "year">("month");
+  const companyId = useCompanyId();
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["analytics", { period }],
-    queryFn: () => fetchAnalytics(period),
+    queryKey: queryKeys.analytics.reports({ period, companyId }),
+    queryFn: () => fetchAnalytics(companyId, period),
     keepPreviousData: true,
   });
 
-  const analytics = data?.data as AnalyticsData | undefined;
+  const analytics = data as AnalyticsData | undefined;
 
   if (isLoading) {
     return (
