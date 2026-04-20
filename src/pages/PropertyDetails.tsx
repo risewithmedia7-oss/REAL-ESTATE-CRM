@@ -1,21 +1,92 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft, MapPin, Bed, Bath, Maximize, Phone } from "lucide-react";
+import axios from "axios";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BookingModal from "@/components/BookingModal";
-import { properties } from "@/lib/properties";
+import { propertyAPI } from "@/lib/api";
+import { Property } from "@/lib/properties";
+
+interface ApiProperty {
+  _id: string;
+  title: string;
+  price: string;
+  location: string;
+  bedrooms?: number;
+  bathrooms?: number;
+  sqft: string;
+  image?: string;
+  images?: string[];
+  description: string;
+  features?: string[];
+  phone?: string;
+}
+
+const mapProperty = (property: ApiProperty): Property => ({
+  id: property._id,
+  title: property.title,
+  price: property.price,
+  location: property.location,
+  bedrooms: property.bedrooms || 0,
+  bathrooms: property.bathrooms || 0,
+  sqft: property.sqft,
+  image: property.image || property.images?.[0] || "/placeholder.svg",
+  description: property.description || "",
+  features: property.features || [],
+  phone: property.phone || "",
+  images: property.images || [],
+});
 
 const PropertyDetails = () => {
   const { id } = useParams();
   const [bookingOpen, setBookingOpen] = useState(false);
-  const property = properties.find((p) => p.id === id);
+  const [property, setProperty] = useState<Property | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const loadProperty = async () => {
+      if (!id) {
+        setError("Property not found.");
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      setError("");
+
+      try {
+        const response = await propertyAPI.getById(id);
+        setProperty(mapProperty(response.data));
+      } catch (err: unknown) {
+        if (axios.isAxiosError(err)) {
+          setError(err.response?.data?.message || "Property not found.");
+        } else {
+          setError("Property not found.");
+        }
+        setProperty(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadProperty();
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen page-gradient-bg flex items-center justify-center">
+        <p className="font-sans text-muted-foreground">Loading property...</p>
+      </div>
+    );
+  }
 
   if (!property) {
     return (
       <div className="min-h-screen page-gradient-bg flex items-center justify-center">
-        <p className="font-sans text-muted-foreground">Property not found.</p>
+        <p className="font-sans text-muted-foreground">{error || "Property not found."}</p>
       </div>
     );
   }
@@ -26,10 +97,7 @@ const PropertyDetails = () => {
 
       <div className="pt-24 pb-24 px-6">
         <div className="container mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
             <Link
               to="/properties"
               className="inline-flex items-center gap-2 font-sans text-sm text-muted-foreground hover:text-primary transition-all duration-300 mb-8 glass-panel-neumorphic rounded-sm px-5 py-2.5 hover:shadow-lg"
@@ -90,7 +158,7 @@ const PropertyDetails = () => {
                 </p>
 
                 <h3 className="font-serif text-xl font-semibold text-foreground mb-4">
-                  Features & Amenities
+                  Features and Amenities
                 </h3>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {property.features.map((feature) => (
@@ -116,9 +184,7 @@ const PropertyDetails = () => {
                   <p className="font-sans text-xs uppercase tracking-[0.3em] text-muted-foreground mb-1">
                     Listed Price
                   </p>
-                  <p className="font-serif text-3xl font-bold text-primary">
-                    {property.price}
-                  </p>
+                  <p className="font-serif text-3xl font-bold text-primary">{property.price}</p>
                 </div>
 
                 <div className="border-t border-border/50 pt-5">
@@ -153,6 +219,7 @@ const PropertyDetails = () => {
       <BookingModal
         isOpen={bookingOpen}
         onClose={() => setBookingOpen(false)}
+        propertyId={property.id}
         propertyTitle={property.title}
         phone={property.phone}
       />

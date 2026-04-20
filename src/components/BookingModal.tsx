@@ -1,10 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, CheckCircle, Calendar, Clock, User, Phone } from "lucide-react";
+import { X, CheckCircle, Calendar, Clock, User, Phone, Mail, AlertCircle } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import { bookingAPI } from "@/lib/api";
+import { useUserAuth } from "@/components/UserAuthContext";
 
 interface BookingModalProps {
   isOpen: boolean;
   onClose: () => void;
+  propertyId?: string;
   propertyTitle?: string;
   phone?: string;
 }
@@ -14,24 +19,73 @@ const timeSlots = [
   "1:00 PM", "2:00 PM", "3:00 PM", "4:00 PM", "5:00 PM",
 ];
 
-const BookingModal = ({ isOpen, onClose, propertyTitle, phone }: BookingModalProps) => {
+const BookingModal = ({ isOpen, onClose, propertyId, propertyTitle, phone }: BookingModalProps) => {
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState("");
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [date, setDate] = useState("");
+  const { isAuthenticated, user } = useUserAuth();
+  const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      setName(user.name || "");
+      setEmail(user.email || "");
+      setPhoneNumber(user.phone || "");
+    }
+  }, [isAuthenticated, user]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
-    setTimeout(() => {
-      setSubmitted(false);
-      setName("");
-      setPhoneNumber("");
-      setDate("");
-      setSelectedSlot("");
+    
+    if (!isAuthenticated) {
+      navigate("/login");
       onClose();
-    }, 2500);
+      return;
+    }
+
+    setError("");
+    setLoading(true);
+
+    try {
+      if (!propertyId) {
+        setError("Property information is missing");
+        return;
+      }
+      if (!selectedSlot) {
+        setError("Please select a time slot.");
+        return;
+      }
+
+      await bookingAPI.create({
+        propertyId,
+        date,
+        timeSlot: selectedSlot,
+      });
+
+      setSubmitted(true);
+      setTimeout(() => {
+        setSubmitted(false);
+        setName("");
+        setEmail("");
+        setPhoneNumber("");
+        setDate("");
+        setSelectedSlot("");
+        onClose();
+      }, 2500);
+    } catch (err: unknown) {
+      if (axios.isAxiosError(err)) {
+        setError(err.response?.data?.message || "Failed to create booking. Please try again.");
+      } else {
+        setError("Failed to create booking. Please try again.");
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -91,11 +145,18 @@ const BookingModal = ({ isOpen, onClose, propertyTitle, phone }: BookingModalPro
                   </p>
                 )}
 
+                {error && (
+                  <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-sm flex items-start gap-2">
+                    <AlertCircle size={16} className="text-red-500 mt-0.5 flex-shrink-0" />
+                    <p className="font-sans text-sm text-red-400">{error}</p>
+                  </div>
+                )}
+
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <div className="relative">
                     <User size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <input
-                      required
+                      required={!isAuthenticated}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Full Name"
@@ -104,9 +165,21 @@ const BookingModal = ({ isOpen, onClose, propertyTitle, phone }: BookingModalPro
                   </div>
 
                   <div className="relative">
+                    <Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <input
+                      required={!isAuthenticated}
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Email Address"
+                      type="email"
+                      className="w-full pl-10 pr-4 py-3 bg-muted/50 border border-border rounded-sm font-sans text-sm text-foreground placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary transition"
+                    />
+                  </div>
+
+                  <div className="relative">
                     <Phone size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <input
-                      required
+                      required={!isAuthenticated}
                       value={phoneNumber}
                       onChange={(e) => setPhoneNumber(e.target.value)}
                       placeholder="Phone Number"
@@ -153,9 +226,10 @@ const BookingModal = ({ isOpen, onClose, propertyTitle, phone }: BookingModalPro
 
                   <button
                     type="submit"
-                    className="w-full py-3.5 bg-primary text-primary-foreground font-sans text-sm uppercase tracking-widest font-medium rounded-sm transition-all duration-300 hover:shadow-lg hover:shadow-primary/20"
+                    disabled={loading}
+                    className="w-full py-3.5 bg-primary text-primary-foreground font-sans text-sm uppercase tracking-widest font-medium rounded-sm transition-all duration-300 hover:shadow-lg hover:shadow-primary/20 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Confirm Booking
+                    {loading ? "Booking..." : "Confirm Booking"}
                   </button>
                 </form>
               </>

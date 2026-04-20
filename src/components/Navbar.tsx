@@ -1,18 +1,35 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { Menu, X, LogOut, Bell } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useAuth } from "@/components/AuthContext";
+import { useUserAuth } from "@/components/UserAuthContext";
+import { useRealtimeNotifications } from "@/hooks/useRealtimeNotifications";
+import { NotificationCenter } from "@/components/NotificationCenter";
 
 const navLinks = [
   { label: "Home", to: "/" },
   { label: "Properties", to: "/properties" },
-  { label: "About", to: "/#about" },
-  { label: "Contact", to: "/#contact" },
+  { label: "About", to: "/about" },
+  { label: "Contact", to: "/contact" },
 ];
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
   const location = useLocation();
+  const { isAuthenticated: adminAuth, logout: adminLogout } = useAuth();
+  const { isAuthenticated: userAuth, logout: userLogout, user } = useUserAuth();
+  const { unreadCount } = useRealtimeNotifications({ enabled: adminAuth || userAuth });
+
+  const handleLogout = () => {
+    if (adminAuth) {
+      adminLogout();
+    } else if (userAuth) {
+      userLogout();
+    }
+    setOpen(false);
+  };
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 glass-panel-strong">
@@ -38,12 +55,82 @@ const Navbar = () => {
               {link.label}
             </Link>
           ))}
-          <Link
-            to="/properties"
-            className="px-6 py-2.5 bg-primary text-primary-foreground text-sm font-sans font-medium tracking-wide uppercase rounded-sm transition-all duration-300 hover:shadow-lg hover:shadow-primary/20"
-          >
-            View Listings
-          </Link>
+
+          {adminAuth && (
+            <>
+              <Link
+                to="/admin/dashboard"
+                className="text-sm font-sans font-medium tracking-wide uppercase text-muted-foreground hover:text-primary transition-colors"
+              >
+                Dashboard
+              </Link>
+              <div className="relative">
+                <button
+                  onClick={() => setShowNotifications(!showNotifications)}
+                  className="relative p-1 text-muted-foreground hover:text-primary transition-colors"
+                  aria-label="Notifications"
+                >
+                  <Bell size={18} />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
+                </button>
+              </div>
+              <button
+                onClick={handleLogout}
+                className="flex items-center gap-2 text-sm font-sans font-medium tracking-wide uppercase text-muted-foreground hover:text-primary transition-colors"
+              >
+                <LogOut size={14} />
+                Logout
+              </button>
+            </>
+          )}
+
+          {userAuth ? (
+            <>
+              <div className="flex items-center gap-3 text-sm font-sans text-muted-foreground">
+                <span>{user?.name}</span>
+              </div>
+              <div className="relative">
+                <button
+                  onClick={() => setShowNotifications(!showNotifications)}
+                  className="relative p-1 text-muted-foreground hover:text-primary transition-colors"
+                  aria-label="Notifications"
+                >
+                  <Bell size={18} />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
+                </button>
+              </div>
+              <button
+                onClick={handleLogout}
+                className="flex items-center gap-2 text-sm font-sans font-medium tracking-wide uppercase text-muted-foreground hover:text-primary transition-colors"
+              >
+                <LogOut size={14} />
+                Logout
+              </button>
+            </>
+          ) : !adminAuth ? (
+            <>
+              <Link
+                to="/login"
+                className="text-sm font-sans font-medium tracking-wide uppercase text-muted-foreground hover:text-primary transition-colors"
+              >
+                Sign In
+              </Link>
+              <Link
+                to="/register"
+                className="px-6 py-2.5 bg-primary text-primary-foreground text-sm font-sans font-medium tracking-wide uppercase rounded-sm transition-all duration-300 hover:shadow-lg hover:shadow-primary/20"
+              >
+                Register
+              </Link>
+            </>
+          ) : null}
         </div>
 
         <button
@@ -54,6 +141,18 @@ const Navbar = () => {
           {open ? <X size={24} /> : <Menu size={24} />}
         </button>
       </div>
+
+      {/* Notification Dropdown (Desktop) */}
+      {showNotifications && (adminAuth || userAuth) && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          className="hidden md:absolute md:top-20 md:right-4 md:w-96 md:block md:z-50"
+        >
+          <NotificationCenter isOpen={true} onClose={() => setShowNotifications(false)} />
+        </motion.div>
+      )}
 
       <AnimatePresence>
         {open && (
@@ -74,13 +173,55 @@ const Navbar = () => {
                   {link.label}
                 </Link>
               ))}
-              <Link
-                to="/properties"
-                onClick={() => setOpen(false)}
-                className="mt-2 px-6 py-3 bg-primary text-primary-foreground text-sm font-sans font-medium tracking-wide uppercase rounded-sm text-center"
-              >
-                View Listings
-              </Link>
+
+              {adminAuth && (
+                <>
+                  <Link
+                    to="/admin/dashboard"
+                    onClick={() => setOpen(false)}
+                    className="text-sm font-sans font-medium tracking-wide uppercase text-foreground hover:text-primary transition-colors"
+                  >
+                    Dashboard
+                  </Link>
+                  <button
+                    onClick={handleLogout}
+                    className="flex items-center gap-2 text-sm font-sans font-medium tracking-wide uppercase text-foreground hover:text-primary transition-colors text-left"
+                  >
+                    <LogOut size={14} />
+                    Logout (Admin)
+                  </button>
+                </>
+              )}
+
+              {userAuth ? (
+                <>
+                  <div className="text-sm font-sans text-foreground">Welcome, {user?.name}</div>
+                  <button
+                    onClick={handleLogout}
+                    className="flex items-center gap-2 text-sm font-sans font-medium tracking-wide uppercase text-foreground hover:text-primary transition-colors text-left"
+                  >
+                    <LogOut size={14} />
+                    Logout
+                  </button>
+                </>
+              ) : !adminAuth ? (
+                <>
+                  <Link
+                    to="/login"
+                    onClick={() => setOpen(false)}
+                    className="text-sm font-sans font-medium tracking-wide uppercase text-foreground hover:text-primary transition-colors"
+                  >
+                    Sign In
+                  </Link>
+                  <Link
+                    to="/register"
+                    onClick={() => setOpen(false)}
+                    className="px-6 py-2.5 bg-primary text-primary-foreground text-sm font-sans font-medium tracking-wide uppercase rounded-sm transition-all duration-300 hover:shadow-lg hover:shadow-primary/20 inline-block"
+                  >
+                    Register
+                  </Link>
+                </>
+              ) : null}
             </div>
           </motion.div>
         )}
