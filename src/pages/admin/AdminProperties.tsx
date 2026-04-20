@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { propertyAPI } from "@/lib/api";
 import { queryKeys } from "@/utils/queryConfig";
 import { useToast } from "@/components/ui/use-toast";
+import { useCompanyId } from "@/hooks/useCompanyId";
 
 interface Property {
   _id: string;
@@ -51,11 +52,13 @@ export default function AdminProperties() {
   const [createForm, setCreateForm] = useState(initialFormState);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const companyId = useCompanyId();
 
   const { data: propertiesData, isLoading, error, isFetching } = useQuery({
-    queryKey: queryKeys.properties.list({ search, type: typeFilter }),
+    queryKey: queryKeys.properties.list({ search, type: typeFilter, companyId }),
     queryFn: () =>
       propertyAPI.getAll({
+        companyId,
         search: search || undefined,
         type: typeFilter === "all" ? undefined : typeFilter,
       }),
@@ -83,6 +86,7 @@ export default function AdminProperties() {
   const createMutation = useMutation({
     mutationFn: () =>
       propertyAPI.create({
+        companyId,
         title: createForm.title.trim(),
         description: createForm.description.trim(),
         price: createForm.price.trim(),
