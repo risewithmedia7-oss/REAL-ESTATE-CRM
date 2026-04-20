@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { bookingAPI } from "@/lib/api";
 import { queryKeys } from "@/utils/queryConfig";
 import { useToast } from "@/components/ui/use-toast";
+import { useCompanyId } from "@/hooks/useCompanyId";
 
 interface Booking {
   _id: string;
@@ -50,11 +51,13 @@ export default function AdminBookings() {
   const limit = 20;
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const companyId = useCompanyId();
 
   const { data: bookingsData, isLoading, error, isFetching } = useQuery({
-    queryKey: queryKeys.bookings.list({ search, status: statusFilter, page, limit }),
+    queryKey: queryKeys.bookings.list({ search, status: statusFilter, page, limit, companyId }),
     queryFn: () =>
       bookingAPI.getAll({
+        companyId,
         search: search || undefined,
         status: statusFilter === "all" ? undefined : statusFilter,
         page,

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Activity, AlertCircle, Home, IndianRupee, Loader2, TrendingUp, Users } from "lucide-react";
 import { analyticsAPI } from "@/lib/api";
+import { useCompanyId } from "@/hooks/useCompanyId";
 import { memo } from "react";
 
 interface Dashboard {
@@ -33,19 +34,21 @@ const KPICard = memo(
 
 KPICard.displayName = "KPICard";
 
-const fetchDashboard = async () => {
+const fetchDashboard = async (companyId: string) => {
   const response = await analyticsAPI.getAdminOverview(
     new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-    new Date().toISOString()
+    new Date().toISOString(),
+    companyId
   );
 
   return response.data as Dashboard;
 };
 
 export default function AdminDashboard() {
+  const companyId = useCompanyId();
   const { data: dashboard, isLoading, error } = useQuery({
-    queryKey: ["dashboard"],
-    queryFn: fetchDashboard,
+    queryKey: ["dashboard", companyId],
+    queryFn: () => fetchDashboard(companyId),
   });
 
   const topPropertyMax = useMemo(

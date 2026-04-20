@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { dealAPI } from "@/lib/api";
 import { queryKeys } from "@/utils/queryConfig";
 import { useToast } from "@/components/ui/use-toast";
+import { useCompanyId } from "@/hooks/useCompanyId";
 
 interface Deal {
   _id: string;
@@ -48,14 +49,15 @@ export default function AdminDeals() {
   const [search, setSearch] = useState("");
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const companyId = useCompanyId();
 
   // ════════════════════════════════════════════════════════════
   // QUERIES
   // ════════════════════════════════════════════════════════════
 
   const { data: dealsData, isLoading, error } = useQuery({
-    queryKey: queryKeys.deals.list({ search }),
-    queryFn: () => dealAPI.getAll({ search: search || undefined }),
+    queryKey: queryKeys.deals.list({ search, companyId }),
+    queryFn: () => dealAPI.getAll({ companyId, search: search || undefined }),
   });
 
   const deals = Array.isArray(dealsData?.data) ? dealsData.data : [];

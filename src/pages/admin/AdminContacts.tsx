@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { contactAPI } from "@/lib/api";
 import { queryKeys } from "@/utils/queryConfig";
 import { useToast } from "@/components/ui/use-toast";
+import { useCompanyId } from "@/hooks/useCompanyId";
 
 interface Contact {
   _id: string;
@@ -33,11 +34,13 @@ export default function AdminContacts() {
   const limit = 20;
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const companyId = useCompanyId();
 
   const { data: contactsData, isLoading, error, isFetching } = useQuery({
-    queryKey: queryKeys.contacts.list({ search, type: typeFilter, page, limit }),
+    queryKey: queryKeys.contacts.list({ search, type: typeFilter, page, limit, companyId }),
     queryFn: () =>
       contactAPI.getAll({
+        companyId,
         search: search || undefined,
         contactType: typeFilter === "all" ? undefined : typeFilter,
         page,

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { leadAPI } from "@/lib/api";
 import { queryKeys } from "@/utils/queryConfig";
 import { useToast } from "@/components/ui/use-toast";
+import { useCompanyId } from "@/hooks/useCompanyId";
 
 interface Lead {
   _id: string;
@@ -61,11 +62,13 @@ export default function AdminLeads() {
   const limit = 20;
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const companyId = useCompanyId();
 
   const { data: leadsData, isLoading, error, isFetching } = useQuery({
-    queryKey: queryKeys.leads.list({ search, stage: stageFilter, priority: priorityFilter, page, limit }),
+    queryKey: queryKeys.leads.list({ search, stage: stageFilter, priority: priorityFilter, page, limit, companyId }),
     queryFn: () =>
       leadAPI.getAll({
+        companyId,
         search: search || undefined,
         stage: stageFilter === "all" ? undefined : stageFilter,
         priority: priorityFilter === "all" ? undefined : priorityFilter,
