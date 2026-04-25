@@ -6,6 +6,7 @@ import {
   getEmployeeAnalytics,
   getFollowUpReminders,
   getEmployeePerformanceMetrics,
+  globalSearch,
 } from '../controllers/analyticsController.js';
 import {
   authenticate,
@@ -30,5 +31,8 @@ router.get('/reports', requireAdmin, getAnalyticsReports);
 // Employee routes
 router.get('/employee/summary', requireEmployee, getEmployeeAnalytics);
 router.get('/employee/followups', getFollowUpReminders);
+
+// Global search
+router.get('/search', globalSearch);
 
 export default router;

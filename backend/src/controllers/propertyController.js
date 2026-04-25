@@ -2,60 +2,51 @@ import Property from '../models/Property.js';
 import mongoose from 'mongoose';
 import { checkCompanyAccess } from '../middleware/auth.js';
 
-const parsePrice = (priceValue = '') => {
-  const cleaned = String(priceValue).replace(/[^\d.]/g, '');
-  const parsed = Number(cleaned);
-  return Number.isFinite(parsed) ? parsed : 0;
-};
-
 /**
  * GET ALL PROPERTIES (Multi-Tenant: filtered by companyId)
  */
 export const getAllProperties = async (req, res) => {
   try {
-    const { location, type, bedrooms, minPrice, maxPrice, sort } = req.query;
+    const { location, type, bedrooms, minPrice, maxPrice, sort, search } = req.query;
 
     const query = {};
 
-    // IMPORTANT: Filter by companyId for multi-tenancy
+    // 1. Multi-Tenant context
     if (req.companyId) {
       query.companyId = req.companyId;
     }
 
-    if (type) {
-      query.type = type;
+    // 2. Filters
+    if (type) query.type = type;
+    if (bedrooms) query.bedrooms = Number(bedrooms);
+    if (location) query.location = { $regex: String(location), $options: 'i' };
+    
+    // 3. Search (Global)
+    if (search) {
+      query.$or = [
+        { title: { $regex: search, $options: 'i' } },
+        { location: { $regex: search, $options: 'i' } },
+        { description: { $regex: search, $options: 'i' } },
+      ];
     }
 
-    if (location) {
-      query.location = { $regex: String(location), $options: 'i' };
-    }
-
-    if (bedrooms) {
-      query.bedrooms = Number(bedrooms);
-    }
-
-    let properties = await Property.find(query);
-
+    // 4. Price Range (Native MongoDB range query)
     if (minPrice || maxPrice) {
-      const min = minPrice ? Number(minPrice) : 0;
-      const max = maxPrice ? Number(maxPrice) : Number.MAX_SAFE_INTEGER;
-      properties = properties.filter(property => {
-        const propertyPrice = parsePrice(property.price);
-        return propertyPrice >= min && propertyPrice <= max;
-      });
+      query.price = {};
+      if (minPrice) query.price.$gte = Number(minPrice);
+      if (maxPrice) query.price.$lte = Number(maxPrice);
     }
 
-    if (sort === 'priceAsc') {
-      properties.sort((a, b) => parsePrice(a.price) - parsePrice(b.price));
-    } else if (sort === 'priceDesc') {
-      properties.sort((a, b) => parsePrice(b.price) - parsePrice(a.price));
-    } else if (sort === 'oldest') {
-      properties.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-    } else {
-      properties.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    }
+    // 5. Sorting
+    const sortObj = {};
+    if (sort === 'priceAsc') sortObj.price = 1;
+    else if (sort === 'priceDesc') sortObj.price = -1;
+    else if (sort === 'oldest') sortObj.createdAt = 1;
+    else sortObj.createdAt = -1;
 
-    res.json(properties);
+    const properties = await Property.find(query).sort(sortObj);
+
+    return res.status(200).json(properties);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -140,9 +131,41 @@ export const updateProperty = async (req, res) => {
       return res.status(403).json({ message: 'Access denied: Property does not belong to your company' });
     }
 
+    const updateData = { ...req.body };
+    
+    // Handle existing images if provided (as JSON string or array)
+    let currentImages = property.images || [];
+    if (updateData.images) {
+      try {
+        currentImages = typeof updateData.images === 'string' ? JSON.parse(updateData.images) : updateData.images;
+      } catch (e) {
+        // Keep existing if parse fails
+      }
+    }
+
+    // Handle new images if uploaded
+    if (req.files && req.files.length > 0) {
+      const newImages = req.files.map(file => file.path);
+      updateData.images = [...currentImages, ...newImages];
+    } else {
+      updateData.images = currentImages;
+    }
+
+    // Ensure companyId is not changed
+    updateData.companyId = property.companyId;
+
+    // Handle features if present as string
+    if (updateData.features && typeof updateData.features === 'string') {
+      try {
+        updateData.features = JSON.parse(updateData.features);
+      } catch (e) {
+        // Keep as is or handle error
+      }
+    }
+
     const updatedProperty = await Property.findByIdAndUpdate(
       req.params.id,
-      { ...req.body, companyId: property.companyId }, // Prevent companyId change
+      updateData,
       { new: true, runValidators: true }
     );
 

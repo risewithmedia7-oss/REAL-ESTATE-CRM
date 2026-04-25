@@ -16,18 +16,31 @@ const initializeTransporter = () => {
 
   const emailConfig = {
     host: process.env.EMAIL_HOST,
-    port: process.env.EMAIL_PORT || 587,
-    secure: process.env.EMAIL_SECURE === 'true', // true for 465, false for other ports
+    port: parseInt(process.env.EMAIL_PORT) || 587,
+    secure: process.env.EMAIL_SECURE === 'true',
     auth: {
       user: process.env.EMAIL_USER,
       pass: process.env.EMAIL_PASSWORD,
     },
   };
 
-  // For development, use test account if no credentials provided
-  if (!emailConfig.auth.user || !emailConfig.auth.pass) {
-    console.warn('⚠️  Email credentials not configured. Using Ethereal test account.');
-    // In production, this will fail. For testing, we can use Ethereal
+  // For development, use simulation if no credentials provided
+  if (!emailConfig.auth.user || !emailConfig.auth.pass || emailConfig.auth.pass === 'your_app_password_here') {
+    console.warn('⚠️  Email credentials not configured. Using Console Simulation Mode.');
+    transporter = {
+      sendMail: async (options) => {
+        console.log('\n--- 📧 EMAIL SIMULATION ---');
+        console.log(`TO:      ${options.to}`);
+        console.log(`SUBJECT: ${options.subject}`);
+        console.log(`FROM:    ${options.from}`);
+        console.log('--- CONTENT START ---');
+        console.log(options.text || ' (No text content)');
+        console.log('--- CONTENT END ---\n');
+        return { response: '250 OK: Simulated Message' };
+      },
+      verify: async () => true,
+    };
+    return transporter;
   }
 
   transporter = nodemailer.createTransport(emailConfig);

@@ -1,5 +1,6 @@
 import Task from '../models/Task.js';
 import User from '../models/User.js';
+import Notification from '../models/Notification.js';
 import mongoose from 'mongoose';
 import { checkCompanyAccess } from '../middleware/auth.js';
 
@@ -37,6 +38,18 @@ export const createTask = async (req, res) => {
     });
 
     await task.save();
+
+    // CREATE NOTIFICATION for the assigned employee
+    await Notification.createNotification({
+      userId: assignedTo,
+      companyId: req.companyId,
+      type: 'task_assigned',
+      title: 'New Task Assigned',
+      message: `You have been assigned a new task: ${title}`,
+      actionUrl: `/employee/tasks/${task._id}`,
+      priority: 'normal',
+    });
+
     await task.populate('assignedTo', 'name email');
     await task.populate('createdBy', 'name email');
     await task.populate('relatedLeadId');

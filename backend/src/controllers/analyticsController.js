@@ -1,7 +1,9 @@
 import Booking from '../models/Booking.js';
 import Commission from '../models/Commission.js';
 import Deal from '../models/Deal.js';
+import Lead from '../models/Lead.js';
 import Property from '../models/Property.js';
+import Contact from '../models/Contact.js';
 import User from '../models/User.js';
 import { DEAL_PIPELINE_STAGES } from '../constants/saas.js';
 import { sendSuccess } from '../utils/response.js';
@@ -84,6 +86,49 @@ export const getAdminAnalytics = async (req, res, next) => {
 
     const conversionRate = totalLeads > 0 ? Number(((completedLeads / totalLeads) * 100).toFixed(2)) : 0;
 
+    // ── Intelligence panels ──────────────────────────────────────────
+    const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+    const todayStart   = new Date(); todayStart.setHours(0,0,0,0);
+    const todayEnd     = new Date(); todayEnd.setHours(23,59,59,999);
+
+    const leadTenantQ = buildTenantQuery(req.companyId);
+
+    const [leadsNeedingAction, hotLeads, todayFollowUps, pipelineValue] = await Promise.all([
+      Lead.find({
+        ...leadTenantQ,
+        outcome: 'Pending',
+        $or: [
+          { lastInteractionAt: { $lt: threeDaysAgo } },
+          { lastInteractionAt: { $exists: false } },
+          { followUpPending: true },
+        ],
+      })
+        .populate('propertyId', 'title')
+        .populate('assignedTo', 'name')
+        .select('leadName leadEmail priority leadStage lastInteractionAt followUpPending propertyId assignedTo')
+        .sort({ priority: 1, lastInteractionAt: 1 })
+        .limit(8),
+      Lead.find({ ...leadTenantQ, priority: 'Hot', outcome: 'Pending' })
+        .populate('propertyId', 'title price')
+        .populate('assignedTo', 'name')
+        .select('leadName leadEmail priority leadStage budget propertyId assignedTo createdAt')
+        .sort('-leadScore')
+        .limit(8),
+      Lead.find({
+        ...leadTenantQ,
+        nextFollowUpDate: { $gte: todayStart, $lte: todayEnd },
+      })
+        .populate('propertyId', 'title')
+        .populate('assignedTo', 'name')
+        .select('leadName leadPhone priority leadStage nextFollowUpDate propertyId assignedTo')
+        .sort('nextFollowUpDate')
+        .limit(10),
+      Deal.aggregate([
+        { $match: { ...buildTenantQuery(req.companyId), dealStatus: { $nin: ['Won', 'Lost'] } } },
+        { $group: { _id: null, total: { $sum: '$dealValue' } } },
+      ]),
+    ]);
+
     return res.json({
       totalLeads,
       totalDeals,
@@ -94,6 +139,11 @@ export const getAdminAnalytics = async (req, res, next) => {
       leadsByStatus,
       revenueByMonth,
       topProperties,
+      // intelligence panels
+      leadsNeedingAction,
+      hotLeads,
+      todayFollowUps,
+      pipelineValue: pipelineValue[0]?.total || 0,
     });
   } catch (error) {
     next(error);
@@ -263,12 +313,11 @@ export const getAnalyticsReports = async (req, res, next) => {
         { $project: { _id: 0, type: '$_id', count: 1 } },
         { $sort: { count: -1 } },
       ]),
-      Promise.all(
-        DEAL_PIPELINE_STAGES.map(async (stage) => ({
-          stage,
-          count: await Deal.countDocuments(buildTenantQuery(req.companyId, { dealStage: stage })),
-        }))
-      ),
+      Deal.aggregate([
+        { $match: tenantMatch },
+        { $group: { _id: '$dealStage', count: { $sum: 1 } } },
+        { $project: { _id: 0, stage: '$_id', count: 1 } },
+      ]),
       Booking.aggregate([
         { $match: tenantMatch },
         { $group: { _id: '$priority', leads: { $sum: 1 } } },
@@ -308,6 +357,40 @@ export const getAnalyticsReports = async (req, res, next) => {
   }
 };
 
+// ════════════════════════════════════════════════════════════
+// GLOBAL SEARCH (Cmd+K)
+// ════════════════════════════════════════════════════════════
+export const globalSearch = async (req, res, next) => {
+  try {
+    const { q } = req.query;
+    if (!q || q.trim().length < 2) {
+      return res.json({ leads: [], properties: [], deals: [], contacts: [] });
+    }
+
+    const regex = { $regex: q.trim(), $options: 'i' };
+    const tenantQ = buildTenantQuery(req.companyId);
+
+    const [leads, properties, deals, contacts] = await Promise.all([
+      Lead.find({ ...tenantQ, $or: [{ leadName: regex }, { leadEmail: regex }, { leadPhone: regex }] })
+        .select('leadName leadEmail priority leadStage')
+        .limit(5),
+      Property.find({ ...tenantQ, $or: [{ title: regex }, { location: regex }] })
+        .select('title location price status')
+        .limit(5),
+      Deal.find({ ...tenantQ, $or: [{ dealName: regex }] })
+        .select('dealName dealValue dealStage dealStatus')
+        .limit(5),
+      Contact.find({ ...tenantQ, $or: [{ firstName: regex }, { lastName: regex }, { email: regex }] })
+        .select('firstName lastName email phone')
+        .limit(5),
+    ]);
+
+    return res.json({ leads, properties, deals, contacts });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export default {
   getAdminAnalytics,
   getDashboardSummary,
@@ -315,4 +398,5 @@ export default {
   getFollowUpReminders,
   getEmployeePerformanceMetrics,
   getAnalyticsReports,
+  globalSearch,
 };

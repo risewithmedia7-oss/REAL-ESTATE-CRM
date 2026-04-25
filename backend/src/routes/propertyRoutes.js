@@ -41,7 +41,16 @@ router.post(
   createProperty
 );
 
-router.put('/:id', authenticate, requireCompanyAccess, requireActiveCompany, requireAdmin, updateProperty);
+router.put(
+  '/:id',
+  authenticate,
+  requireCompanyAccess,
+  requireActiveCompany,
+  requireAdmin,
+  uploadPropertyImagesMiddleware,
+  handleUploadError,
+  updateProperty
+);
 router.delete('/:id', authenticate, requireCompanyAccess, requireActiveCompany, requireAdmin, deleteProperty);
 
 // Image management routes

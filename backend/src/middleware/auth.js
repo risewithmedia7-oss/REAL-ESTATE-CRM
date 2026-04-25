@@ -64,6 +64,13 @@ export const requireAdmin = (req, res, next) => {
   next();
 };
 
+export const requireSuperAdmin = (req, res, next) => {
+  if (!req.user || req.user.type !== 'admin' || req.user.role !== 'superadmin') {
+    return res.status(403).json({ message: 'Super Admin access required' });
+  }
+  next();
+};
+
 export const requireUser = (req, res, next) => {
   if (!req.user || req.user.type !== 'user') {
     return res.status(403).json({ message: 'User access required' });

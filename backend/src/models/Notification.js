@@ -234,4 +234,14 @@ notificationSchema.statics.cleanupOldNotifications = async function (retentionDa
   return result;
 };
 
+/**
+ * POST-SAVE HOOK: Emit notification via Socket.io
+ */
+notificationSchema.post('save', function (doc) {
+  if (global.io) {
+    const room = `user:${doc.userId}`;
+    global.io.to(room).emit('notification', doc);
+  }
+});
+
 export default mongoose.model('Notification', notificationSchema);

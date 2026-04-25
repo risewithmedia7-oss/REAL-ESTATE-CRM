@@ -18,7 +18,6 @@ const leadSchema = new mongoose.Schema(
     bookingId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Booking',
-      required: true,
       index: true,
     },
 
@@ -185,6 +184,45 @@ const leadSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
     },
+    // ════════════════════════════════════════════════════════════
+    // CALL LOGS & ACTIVITY TIMELINE
+    // ════════════════════════════════════════════════════════════
+    callLogs: [
+      {
+        createdBy: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'Admin',
+        },
+        createdByName: String, // denormalized for timeline display
+        outcome: {
+          type: String,
+          enum: ['Interested', 'Not Interested', 'Follow Up', 'No Answer', 'Call Back Later'],
+          required: true,
+        },
+        notes: String,
+        nextFollowUpDate: Date,
+        duration: Number, // minutes
+        createdAt: {
+          type: Date,
+          default: Date.now,
+        },
+      },
+    ],
+
+    // Activity timeline entries (auto-appended by model methods)
+    activityLog: [
+      {
+        type: {
+          type: String,
+          enum: ['call', 'note', 'stage_change', 'assignment', 'visit', 'deal_created', 'status_change'],
+        },
+        description: String,
+        createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin' },
+        createdByName: String,
+        metadata: mongoose.Schema.Types.Mixed,
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
   },
   { timestamps: true }
 );

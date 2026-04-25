@@ -330,18 +330,39 @@ export const closeDeal = async (req, res, next) => {
 
 export const getDealsByStage = async (req, res, next) => {
   try {
+    const stats = await Deal.aggregate([
+      { $match: { companyId: new mongoose.Types.ObjectId(req.companyId) } },
+      {
+        $group: {
+          _id: '$dealStage',
+          count: { $sum: 1 },
+          totalValue: { $sum: '$dealValue' },
+          deals: { $push: '$$ROOT' },
+        },
+      },
+    ]);
+
+    // Map results back to the pipeline structure
     const pipeline = await Promise.all(
       DEAL_PIPELINE_STAGES.map(async (stage) => {
-        const deals = await Deal.find(buildTenantQuery(req.companyId, { dealStage: stage }))
-          .populate('contactId', 'firstName lastName email')
-          .populate('propertyId', 'title')
-          .populate('assignedTo', 'name email');
+        const stageData = stats.find((s) => s._id === stage) || {
+          count: 0,
+          totalValue: 0,
+          deals: [],
+        };
+
+        // Populate the deals for the stage (since push $$ROOT doesn't populate)
+        const populatedDeals = await Deal.populate(stageData.deals, [
+          { path: 'contactId', select: 'firstName lastName email' },
+          { path: 'propertyId', select: 'title' },
+          { path: 'assignedTo', select: 'name email' },
+        ]);
 
         return {
           stage,
-          count: deals.length,
-          totalValue: deals.reduce((sum, deal) => sum + deal.dealValue, 0),
-          deals: deals.map((deal) => serializeDeal(deal.toObject())),
+          count: stageData.count,
+          totalValue: stageData.totalValue,
+          deals: populatedDeals.map((deal) => serializeDeal(deal)),
         };
       })
     );

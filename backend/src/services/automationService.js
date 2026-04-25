@@ -1,7 +1,9 @@
 import Booking from '../models/Booking.js';
 import User from '../models/User.js';
 import Contact from '../models/Contact.js';
+import Lead from '../models/Lead.js';
 import AutomationRule from '../models/AutomationRule.js';
+import { processAutomation } from '../utils/automationEngine.js';
 
 /**
  * Calculate lead score based on various factors
@@ -50,9 +52,13 @@ export const determinePriority = (score) => {
  */
 export const executeAutomationRules = async (booking, trigger, triggerValue = null) => {
   try {
+    // Also trigger the new automation engine
+    void processAutomation(trigger, booking);
+
     const rules = await AutomationRule.find({
       trigger,
       isActive: true,
+      companyId: booking.companyId,
     });
 
     for (const rule of rules) {
@@ -168,20 +174,36 @@ export const checkInactiveLeads = async (daysThreshold = 7) => {
 
 /**
  * Convert a booking to a contact (lead) in CRM
- * This is called automatically when a booking is created
+ * Also creates a Lead record for the sales pipeline
  */
 export const convertBookingToContact = async (booking, companyId) => {
   try {
-    // Extract first and last name from user name
+    // 1. Create Lead for the pipeline
+    const existingLead = await Lead.findOne({ companyId, leadEmail: booking.userEmail, bookingId: booking._id });
+    if (!existingLead) {
+      const lead = new Lead({
+        companyId,
+        bookingId: booking._id,
+        propertyId: booking.propertyId,
+        leadName: booking.userName,
+        leadEmail: booking.userEmail,
+        leadPhone: booking.userPhone,
+        leadSource: 'Website',
+        leadStatus: 'New',
+        leadStage: 'New Inquiry',
+        priority: booking.priority || 'Warm',
+        notes: `Automated lead from booking on ${booking.propertyTitle}`,
+      });
+      await lead.save();
+      console.log(`✅ Lead created for sales pipeline: ${lead._id}`);
+    }
+
+    // 2. Create/Update Contact (Permanent record)
     const nameParts = booking.userName.trim().split(/\s+/);
     const firstName = nameParts[0] || 'Customer';
     const lastName = nameParts.slice(1).join(' ') || nameParts[0] || 'Visitor';
 
-    // Check if contact with this email already exists
-    const existingContact = await Contact.findOne({
-      companyId,
-      email: booking.userEmail,
-    });
+    const existingContact = await Contact.findOne({ companyId, email: booking.userEmail });
 
     if (existingContact) {
       // Link booking to existing contact

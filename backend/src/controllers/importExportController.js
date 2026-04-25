@@ -1,18 +1,16 @@
-import Booking from '../models/Booking.js';
+import Lead from '../models/Lead.js';
 import Property from '../models/Property.js';
-import User from '../models/User.js';
 import { buildTenantQuery } from '../utils/tenant.js';
 import { calculateLeadScore, determinePriority } from '../services/automationService.js';
 
-// Export bookings as CSV
+// Export leads as CSV
 export const exportBookingsCSV = async (req, res) => {
   try {
     const { status, assignedTo, startDate, endDate } = req.query;
 
-    // CRITICAL: Start with companyId filter
     const query = buildTenantQuery(req.companyId);
     
-    if (status) query.status = status;
+    if (status) query.leadStatus = status;
     if (assignedTo) query.assignedTo = assignedTo;
     if (startDate || endDate) {
       query.createdAt = {};
@@ -20,23 +18,24 @@ export const exportBookingsCSV = async (req, res) => {
       if (endDate) query.createdAt.$lte = new Date(endDate);
     }
 
-    const bookings = await Booking.find(query)
+    const leads = await Lead.find(query)
       .populate('assignedTo', 'name email')
       .populate('propertyId', 'title')
       .lean();
 
     // CSV Headers
     const headers = [
-      'Booking ID',
+      'Lead ID',
       'Name',
       'Email',
       'Phone',
+      'Source',
       'Property',
-      'Date',
-      'Time Slot',
+      'Stage',
       'Status',
       'Priority',
       'Score',
+      'Budget',
       'Assigned To',
       'Next Follow-Up',
       'Notes',
@@ -44,35 +43,36 @@ export const exportBookingsCSV = async (req, res) => {
     ];
 
     // Convert to CSV format
-    const csvRows = bookings.map(booking => [
-      booking._id.toString(),
-      booking.userName,
-      booking.userEmail,
-      booking.userPhone,
-      booking.propertyTitle,
-      new Date(booking.date).toLocaleDateString(),
-      booking.timeSlot,
-      booking.status,
-      booking.priority,
-      booking.score,
-      booking.assignedTo?.name || 'Unassigned',
-      booking.nextFollowUpDate ? new Date(booking.nextFollowUpDate).toLocaleDateString() : '',
-      `"${(booking.notes || '').replace(/"/g, '""')}"`,
-      new Date(booking.createdAt).toLocaleDateString(),
+    const csvRows = leads.map(lead => [
+      lead._id.toString(),
+      `"${(lead.leadName || '').replace(/"/g, '""')}"`,
+      lead.leadEmail || '',
+      lead.leadPhone || '',
+      lead.leadSource || '',
+      `"${(lead.propertyId?.title || '').replace(/"/g, '""')}"`,
+      lead.leadStage || '',
+      lead.leadStatus || '',
+      lead.priority || '',
+      lead.leadScore || 0,
+      lead.budget || '',
+      lead.assignedTo?.name || 'Unassigned',
+      lead.nextFollowUpDate ? new Date(lead.nextFollowUpDate).toLocaleDateString() : '',
+      `"${(lead.notes || '').replace(/"/g, '""')}"`,
+      new Date(lead.createdAt).toLocaleDateString(),
     ]);
 
     // Add header row
     const csv = [headers.join(','), ...csvRows.map(row => row.join(','))].join('\n');
 
     res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', `attachment; filename="bookings-${Date.now()}.csv"`);
+    res.setHeader('Content-Disposition', `attachment; filename="leads-${Date.now()}.csv"`);
     res.send(csv);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
 
-// Import bookings from CSV
+// Import leads from CSV
 export const importBookingsCSV = async (req, res) => {
   try {
     if (!req.file) {
@@ -87,12 +87,11 @@ export const importBookingsCSV = async (req, res) => {
       return res.status(400).json({ message: 'CSV file must have header row and data' });
     }
 
-    // Parse header mapping (simple approach - expect standard order)
-    const header = lines[0].split(',').map(h => h.trim());
+    const header = parseCSVLine(lines[0]).map(h => h.trim().toLowerCase());
 
-    const requiredFields = ['Name', 'Phone', 'Property'];
+    const requiredFields = ['name', 'phone'];
     const missingFields = requiredFields.filter(
-      field => !header.some(h => h.toLowerCase().includes(field.toLowerCase()))
+      field => !header.some(h => h.includes(field))
     );
 
     if (missingFields.length > 0) {
@@ -104,70 +103,81 @@ export const importBookingsCSV = async (req, res) => {
     // Create index map for easier field access
     const indexMap = {};
     header.forEach((col, idx) => {
-      const lowerCol = col.toLowerCase().trim();
-      if (lowerCol.includes('name')) indexMap.name = idx;
-      if (lowerCol.includes('email')) indexMap.email = idx;
-      if (lowerCol.includes('phone')) indexMap.phone = idx;
-      if (lowerCol.includes('property')) indexMap.property = idx;
-      if (lowerCol.includes('date')) indexMap.date = idx;
-      if (lowerCol.includes('time')) indexMap.time = idx;
-      if (lowerCol.includes('status')) indexMap.status = idx;
-      if (lowerCol.includes('notes')) indexMap.notes = idx;
+      if (col.includes('name')) indexMap.name = idx;
+      if (col.includes('email')) indexMap.email = idx;
+      if (col.includes('phone')) indexMap.phone = idx;
+      if (col.includes('property')) indexMap.property = idx;
+      if (col.includes('source')) indexMap.source = idx;
+      if (col.includes('budget')) indexMap.budget = idx;
+      if (col.includes('notes')) indexMap.notes = idx;
     });
 
     const issues = [];
-    const createdBookings = [];
+    const createdLeads = [];
+
+    // First, let's pre-fetch all properties for this company to optimize finding them
+    const companyProperties = await Property.find({ companyId: req.companyId }).lean();
+    const defaultProperty = companyProperties.length > 0 ? companyProperties[0] : null;
 
     // Parse data rows
     for (let i = 1; i < lines.length; i++) {
       try {
         const values = parseCSVLine(lines[i]);
 
-        // Get required fields
         const name = values[indexMap.name]?.trim();
         const phone = values[indexMap.phone]?.trim();
-        const propertyTitle = values[indexMap.property]?.trim();
+        const propertyTitle = indexMap.property !== undefined ? values[indexMap.property]?.trim() : '';
+        const email = indexMap.email !== undefined ? values[indexMap.email]?.trim() : `${phone}@example.com`;
 
-        if (!name || !phone || !propertyTitle) {
-          issues.push(`Row ${i + 1}: Missing required fields`);
+        if (!name || !phone) {
+          issues.push(`Row ${i + 1}: Missing required fields (Name, Phone)`);
           continue;
         }
 
-        // Find property by title (or create placeholder if not found)
-        let property = await Property.findOne({ title: propertyTitle });
-        if (!property) {
-          issues.push(`Row ${i + 1}: Property "${propertyTitle}" not found - using property reference`);
+        // Find property by title or use default
+        let propertyId = defaultProperty?._id;
+        if (propertyTitle) {
+          const matchedProperty = companyProperties.find(p => p.title.toLowerCase() === propertyTitle.toLowerCase());
+          if (matchedProperty) {
+            propertyId = matchedProperty._id;
+          } else {
+            issues.push(`Row ${i + 1}: Property "${propertyTitle}" not found - using default property reference`);
+          }
+        }
+        
+        if (!propertyId) {
+            issues.push(`Row ${i + 1}: Cannot import lead without any active properties in the system.`);
+            continue;
         }
 
-        // Create booking
-        const booking = new Booking({
-          userName: name,
-          userEmail: values[indexMap.email]?.trim() || '',
-          userPhone: phone,
-          propertyTitle,
-          propertyId: property?._id || null,
-          date: values[indexMap.date]
-            ? new Date(values[indexMap.date].trim())
-            : new Date(),
-          timeSlot: values[indexMap.time]?.trim() || 'Not specified',
-          status: values[indexMap.status]?.trim() || 'Pending',
-          notes: values[indexMap.notes]?.trim() || '',
+        // Create lead
+        const lead = new Lead({
+          companyId: req.companyId,
+          leadName: name,
+          leadEmail: email,
+          leadPhone: phone,
+          propertyId: propertyId,
+          leadSource: indexMap.source !== undefined && values[indexMap.source] ? values[indexMap.source].trim() : 'Other',
+          budget: indexMap.budget !== undefined ? Number(values[indexMap.budget]) || 0 : 0,
+          notes: indexMap.notes !== undefined ? values[indexMap.notes]?.trim() : '',
+          leadStage: 'Initial Interest',
+          leadStatus: 'New',
         });
 
-        // Calculate score and priority
-        booking.score = calculateLeadScore(booking);
-        booking.priority = determinePriority(booking.score);
+        // Calculate score
+        lead.leadScore = calculateLeadScore(lead);
+        lead.priority = determinePriority(lead.leadScore);
 
-        await booking.save();
-        createdBookings.push(booking._id);
+        await lead.save();
+        createdLeads.push(lead._id);
       } catch (error) {
         issues.push(`Row ${i + 1}: ${error.message}`);
       }
     }
 
     res.status(201).json({
-      message: `Successfully imported ${createdBookings.length} bookings`,
-      imported: createdBookings.length,
+      message: `Successfully imported ${createdLeads.length} leads`,
+      imported: createdLeads.length,
       issues,
       total: lines.length - 1,
     });
@@ -212,21 +222,19 @@ export const getImportTemplate = (req, res) => {
       'Email',
       'Phone',
       'Property',
-      'Date',
-      'Time Slot',
-      'Status',
+      'Source',
+      'Budget',
       'Notes',
     ];
 
-    // Sample data row
     const sampleData = [
-      ['John Doe', 'john@example.com', '1234567890', 'Modern Apartment', '2024-04-15', '10:00 AM', 'Pending', 'Interested in seeing'],
+      ['John Doe', 'john@example.com', '1234567890', 'Modern Apartment', 'Website', '5000000', 'Interested in a 2BHK'],
     ];
 
     const csv = [headers.join(','), ...sampleData.map(row => row.join(','))].join('\n');
 
     res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', 'attachment; filename="import-template.csv"');
+    res.setHeader('Content-Disposition', 'attachment; filename="leads-import-template.csv"');
     res.send(csv);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -238,18 +246,18 @@ export const getExportStats = async (req, res) => {
   try {
     const companyFilter = { companyId: req.companyId };
     
-    const totalBookings = await Booking.countDocuments(companyFilter);
-    const byStatus = await Booking.aggregate([
+    const totalLeads = await Lead.countDocuments(companyFilter);
+    const byStatus = await Lead.aggregate([
       { $match: companyFilter },
       {
         $group: {
-          _id: '$status',
+          _id: '$leadStatus',
           count: { $sum: 1 },
         },
       },
     ]);
 
-    const byPriority = await Booking.aggregate([
+    const byPriority = await Lead.aggregate([
       { $match: companyFilter },
       {
         $group: {
@@ -260,7 +268,7 @@ export const getExportStats = async (req, res) => {
     ]);
 
     res.json({
-      total: totalBookings,
+      total: totalLeads,
       byStatus: Object.fromEntries(byStatus.map(s => [s._id, s.count])),
       byPriority: Object.fromEntries(byPriority.map(p => [p._id, p.count])),
     });

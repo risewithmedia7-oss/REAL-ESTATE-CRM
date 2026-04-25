@@ -3,6 +3,7 @@ import Deal from '../models/Deal.js';
 import Property from '../models/Property.js';
 import SiteVisit from '../models/SiteVisit.js';
 import User from '../models/User.js';
+import Notification from '../models/Notification.js';
 import { sendPaginatedSuccess, sendSuccess } from '../utils/response.js';
 import {
   assertCompanyMemberAccess,
@@ -88,6 +89,17 @@ export const scheduleSiteVisit = async (req, res, next) => {
     });
 
     await siteVisit.save();
+
+    // CREATE NOTIFICATION for the assigned employee
+    await Notification.createNotification({
+      userId: assignedEmployee,
+      companyId: req.companyId,
+      type: 'visit_scheduled',
+      title: 'Site Visit Scheduled',
+      message: `You have a new site visit scheduled for ${visitTitle} on ${visitDate}.`,
+      actionUrl: `/admin/visits/${siteVisit._id}`,
+      priority: 'normal',
+    });
 
     if (deal.dealStage !== 'Visit') {
       await deal.updateStage('Visit', resolveActorId(req));

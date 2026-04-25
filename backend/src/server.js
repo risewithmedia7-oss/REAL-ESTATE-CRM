@@ -29,6 +29,8 @@ import siteVisitRoutes from './routes/siteVisitRoutes.js';
 import commissionRoutes from './routes/commissionRoutes.js';
 import auditRoutes from './routes/auditRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
+import superAdminRoutes from './routes/superAdminRoutes.js';
+import paymentRoutes from './routes/paymentRoutes.js';
 import Admin from './models/Admin.js';
 import User from './models/User.js';
 import Company from './models/Company.js';
@@ -196,6 +198,8 @@ app.use('/api/tasks', apiLimiter, taskRoutes);
 app.use('/api/automation', apiLimiter, automationRoutes);
 app.use('/api/analytics', apiLimiter, analyticsRoutes);
 app.use('/api/data', apiLimiter, importExportRoutes);
+app.use('/api/superadmin', apiLimiter, superAdminRoutes);
+app.use('/api/payments', apiLimiter, paymentRoutes);
 
 // ════════════════════════════════════════════════════════════
 // CRM ROUTES (Multi-Tenant)

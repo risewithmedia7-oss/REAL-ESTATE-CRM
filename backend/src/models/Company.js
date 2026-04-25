@@ -42,9 +42,14 @@ const companySchema = new mongoose.Schema(
       contacts: { type: Number, default: DEFAULT_COMPANY_USAGE.contacts },
       deals: { type: Number, default: DEFAULT_COMPANY_USAGE.deals },
     },
+    approvalStatus: {
+      type: String,
+      enum: ['pending', 'approved', 'rejected'],
+      default: 'pending',
+    },
     isActive: {
       type: Boolean,
-      default: true,
+      default: false,
     },
     stripeCustomerId: String, // For subscription management
     subscriptionStatus: {

@@ -16,8 +16,9 @@ const propertySchema = new mongoose.Schema(
       index: true,
     },
     price: {
-      type: String,
+      type: Number,
       required: true,
+      index: true,
     },
     location: {
       type: String,
@@ -33,7 +34,7 @@ const propertySchema = new mongoose.Schema(
       default: 0,
     },
     sqft: {
-      type: String,
+      type: Number,
       required: true,
     },
     description: {

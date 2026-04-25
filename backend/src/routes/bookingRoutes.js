@@ -27,7 +27,8 @@ const router = express.Router();
 // ════════════════════════════════════════════════════════════
 // CREATE BOOKING (User route - auto-assigned to their companyId)
 // ════════════════════════════════════════════════════════════
-router.post('/', authenticate, requireUser, createBooking);
+// Create booking (Both public users and CRM staff can create)
+router.post('/', authenticate, createBooking);
 
 // ════════════════════════════════════════════════════════════
 // GET BOOKINGS (Authenticated - filtered by companyId)

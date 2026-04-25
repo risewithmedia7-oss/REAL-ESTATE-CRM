@@ -1,15 +1,17 @@
 import express from 'express';
-import { loginAdmin, signupCompany } from '../controllers/authController.js';
+import { loginAdmin, signupCompany, getAdminProfile, updateAdminProfile, changeAdminPassword } from '../controllers/authController.js';
 import { validate, loginSchema, signupSchema } from '../middleware/validate.js';
+import { authenticate } from '../middleware/auth.js';
 
 const router = express.Router();
 
-// Admin login (single-tenant or multi-tenant)
+// Auth routes
 router.post('/login', validate(loginSchema), loginAdmin);
-
-// Company signup (Multi-Tenant: creates company + admin in one step)
 router.post('/company/signup', validate(signupSchema), signupCompany);
 
-// Admin registration is disabled - use backend CLI or seeding script
+// Profile routes
+router.get('/profile', authenticate, getAdminProfile);
+router.put('/profile', authenticate, updateAdminProfile);
+router.put('/change-password', authenticate, changeAdminPassword);
 
 export default router;

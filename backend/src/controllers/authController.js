@@ -6,9 +6,9 @@ import { resolveUniqueAccountByEmail } from '../utils/accountLookup.js';
 
 /**
  * COMPANY SIGNUP FLOW (Multi-Tenant)
- * 1. Create Company
+ * 1. Create Company (Pending Approval)
  * 2. Create Admin user for this company
- * 3. Return JWT with companyId
+ * 3. Return success message
  */
 export const signupCompany = async (req, res) => {
   try {
@@ -37,7 +37,8 @@ export const signupCompany = async (req, res) => {
       phone: phoneNumber,
       plan: 'free',
       planLimit: buildPlanLimit('free'),
-      isActive: true,
+      isActive: false,
+      approvalStatus: 'pending',
     });
     await company.save();
 
@@ -46,27 +47,18 @@ export const signupCompany = async (req, res) => {
       email: adminEmail,
       name: adminName,
       password: adminPassword,
-      role: 'admin', // Company admin (not superadmin)
+      role: 'admin',
       companyId: company._id,
     });
     await admin.save();
 
-    const token = signAuthToken(admin, 'admin');
-
     res.status(201).json({
-      message: 'Company and admin created successfully',
-      token,
+      success: true,
+      message: 'Registration successful. Your workspace is awaiting Super Admin approval.',
       company: {
         id: company._id,
         name: company.name,
         email: company.email,
-        plan: company.plan,
-      },
-      admin: {
-        id: admin._id,
-        name: admin.name,
-        email: admin.email,
-        role: admin.role,
       },
     });
   } catch (error) {
@@ -77,6 +69,7 @@ export const signupCompany = async (req, res) => {
 /**
  * ADMIN LOGIN (Multi-Tenant)
  * Includes companyId in JWT token
+ * Enforces company approval status
  */
 export const loginAdmin = async (req, res) => {
   try {
@@ -106,7 +99,6 @@ export const loginAdmin = async (req, res) => {
 
     const isMatch = await admin.comparePassword(password);
     if (!isMatch) {
-      // Increment failed attempts and potentially lock account
       await admin.incLoginAttempts();
       return res.status(401).json({ message: 'Invalid credentials' });
     }
@@ -114,11 +106,33 @@ export const loginAdmin = async (req, res) => {
     // Reset failed attempts on successful login
     await admin.resetLoginAttempts();
 
-    // Check if admin is from an active company (if companyId exists)
+    // Check if admin is from a company
+    let companyInfo = null;
     if (admin.companyId) {
       const company = await Company.findById(admin.companyId);
-      if (!company || !company.isActive) {
-        return res.status(403).json({ message: 'Company is inactive' });
+      if (!company) {
+        return res.status(404).json({ message: 'Company not found' });
+      }
+      
+      companyInfo = {
+        id: company._id,
+        name: company.name,
+        isActive: company.isActive,
+        approvalStatus: company.approvalStatus,
+        subscriptionStatus: company.subscriptionStatus,
+      };
+
+      // Superadmins bypass checks
+      if (admin.role !== 'superadmin') {
+        if (company.approvalStatus === 'pending') {
+          return res.status(403).json({ message: 'Your registration is awaiting Super Admin approval.' });
+        }
+        if (company.approvalStatus === 'rejected') {
+          return res.status(403).json({ message: 'Your registration has been rejected. Please contact support.' });
+        }
+        if (!company.isActive) {
+          return res.status(403).json({ message: 'Your company account is currently inactive.' });
+        }
       }
     }
 
@@ -135,15 +149,63 @@ export const loginAdmin = async (req, res) => {
         role: admin.role,
         companyId: admin.companyId || null,
       },
+      company: companyInfo,
     });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
 
-export const registerAdmin = async (req, res) => {
+export const getAdminProfile = async (req, res) => {
   try {
-    return res.status(403).json({ message: 'Public admin registration is disabled. Contact system administrator.' });
+    const admin = await Admin.findById(req.user.id).select('-password').populate('companyId');
+    if (!admin) return res.status(404).json({ message: 'Admin not found' });
+    res.json(admin);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const updateAdminProfile = async (req, res) => {
+  try {
+    const { name } = req.body;
+    const admin = await Admin.findById(req.user.id);
+    if (!admin) return res.status(404).json({ message: 'Admin not found' });
+
+    if (name) admin.name = name;
+    await admin.save();
+
+    const updated = await Admin.findById(req.user.id).select('-password').populate('companyId');
+    res.json(updated);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const changeAdminPassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword, confirmPassword } = req.body;
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      return res.status(400).json({ message: 'All fields are required' });
+    }
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({ message: 'New passwords do not match' });
+    }
+    if (newPassword.length < 8) {
+      return res.status(400).json({ message: 'Password must be at least 8 characters' });
+    }
+
+    const admin = await Admin.findById(req.user.id);
+    if (!admin) return res.status(404).json({ message: 'Admin not found' });
+
+    const isMatch = await admin.comparePassword(currentPassword);
+    if (!isMatch) return res.status(401).json({ message: 'Current password is incorrect' });
+
+    admin.password = newPassword;
+    await admin.save();
+
+    res.json({ message: 'Password updated successfully' });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

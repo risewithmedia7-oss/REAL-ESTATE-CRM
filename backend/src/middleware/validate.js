@@ -60,6 +60,9 @@ export const createLeadSchema = z.object({
     assignedTo: z.string().optional(),
     budget: z.number().positive().optional(),
     timeline: z.string().optional(),
+    leadStage: z.string().optional(),
+    priority: z.enum(['Hot', 'Warm', 'Cold']).optional(),
+    outcome: z.enum(['Pending', 'Won', 'Lost', 'Abandoned']).optional(),
   }),
 });
 

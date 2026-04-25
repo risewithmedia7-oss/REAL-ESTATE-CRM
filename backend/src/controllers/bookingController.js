@@ -31,22 +31,34 @@ export const createBooking = async (req, res) => {
       return res.status(403).json({ message: 'Access denied: Property does not belong to your company' });
     }
 
-    const user = await User.findById(req.user.id);
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
+    // Get client details from body (manual entry) or from authenticated user (standard flow)
+    let userName = req.body.userName;
+    let userEmail = req.body.userEmail;
+    let userPhone = req.body.userPhone;
+
+    if (!userName || !userEmail || !userPhone) {
+      if (!req.user) {
+        return res.status(401).json({ message: 'Authentication required for automated booking' });
+      }
+      const user = await User.findById(req.user.id);
+      if (!user) {
+        return res.status(404).json({ message: 'User not found' });
+      }
+      userName = userName || user.name;
+      userEmail = userEmail || user.email;
+      userPhone = userPhone || user.phone;
     }
 
     const booking = new Booking({
       propertyId,
       propertyTitle: property.title,
       propertyPhone: property.phone,
-      userName: user.name,
-      userEmail: user.email,
-      userPhone: user.phone,
+      userName,
+      userEmail,
+      userPhone,
       date: new Date(date),
       timeSlot,
       // IMPORTANT: Use property's company, not user's company
-      // This ensures the booking is tracked by the property's owner (company)
       companyId: property.companyId || req.companyId || null,
     });
 
@@ -55,8 +67,15 @@ export const createBooking = async (req, res) => {
     booking.priority = determinePriority(booking.score);
 
     await booking.save();
-    user.inquiries.push(booking._id);
-    await user.save();
+
+    // Link to user if they were the ones booking
+    if (req.user && req.user.type === 'user') {
+      const userDoc = await User.findById(req.user.id);
+      if (userDoc) {
+        userDoc.inquiries.push(booking._id);
+        await userDoc.save();
+      }
+    }
 
     // Auto-convert booking to contact (lead) in CRM system
     if (booking.companyId) {
@@ -64,7 +83,6 @@ export const createBooking = async (req, res) => {
         await convertBookingToContact(booking, booking.companyId);
       } catch (error) {
         console.error('Error converting booking to contact:', error);
-        // Don't fail the booking creation if contact conversion fails
       }
     }
 
@@ -74,14 +92,12 @@ export const createBooking = async (req, res) => {
     // NOTIFY COMPANY ADMIN/OWNER ABOUT NEW BOOKING
     if (booking.companyId) {
       try {
-        // Find all company admins
         const companyAdmins = await User.find({
           companyId: booking.companyId,
           role: 'company-admin',
           isActive: true,
         }).select('_id email name');
 
-        // Send notification to each admin
         if (companyAdmins.length > 0) {
           for (const admin of companyAdmins) {
             await notifyUser(admin._id, {
@@ -97,34 +113,8 @@ export const createBooking = async (req, res) => {
             });
           }
         }
-
-        // Also notify super-admin if they exist
-        const superAdmins = await User.find({
-          companyId: booking.companyId,
-          role: 'super-admin',
-          isActive: true,
-        }).select('_id email name');
-
-        if (superAdmins.length > 0) {
-          for (const superAdmin of superAdmins) {
-            await notifyUser(superAdmin._id, {
-              userId: superAdmin._id,
-              companyId: booking.companyId,
-              type: 'booking_created',
-              title: 'New Booking Received',
-              message: `${booking.userName} has booked a call for ${booking.propertyTitle} on ${new Date(booking.date).toLocaleDateString()} at ${booking.timeSlot}`,
-              relatedId: booking._id,
-              relatedEntity: 'Booking',
-              actionUrl: '/admin/bookings',
-              priority: 'high',
-            });
-          }
-        }
-
-        console.log(`✅ Booking notification sent to ${companyAdmins.length + superAdmins.length} admins`);
       } catch (notificationError) {
         console.error('Error sending booking notification:', notificationError);
-        // Don't fail the booking if notification fails
       }
     }
 

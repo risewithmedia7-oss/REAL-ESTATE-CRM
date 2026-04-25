@@ -55,6 +55,15 @@ router.patch('/:id/interaction', leadController.recordInteraction);
 // Assign lead to employee
 router.patch('/:id/assign', leadController.assignLead);
 
+// Add call log
+router.post('/:id/call-log', leadController.addCallLog);
+
+// Add note
+router.post('/:id/note', leadController.addNote);
+
+// Convert lead to deal
+router.post('/:id/convert', leadController.convertLeadToDeal);
+
 // Delete lead
 router.delete('/:id', leadController.deleteLead);
 
