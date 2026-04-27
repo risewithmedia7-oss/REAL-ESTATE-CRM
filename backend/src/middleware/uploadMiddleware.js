@@ -57,7 +57,12 @@ export const handleUploadError = (err, req, res, next) => {
   }
 
   if (err) {
-    return res.status(400).json({ message: 'Upload failed: ' + err.message });
+    console.error('❌ Upload Error:', err);
+    return res.status(400).json({ 
+      success: false,
+      message: 'Upload failed: ' + (err.message || err.error?.message || 'Unknown storage error'),
+      debug: process.env.NODE_ENV === 'development' ? err : undefined
+    });
   }
 
   next();
