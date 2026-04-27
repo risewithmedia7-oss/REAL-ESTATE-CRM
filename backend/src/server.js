@@ -2,6 +2,8 @@ import express from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { createServer } from 'http';
@@ -219,6 +221,20 @@ app.use('/api/audit', apiLimiter, auditRoutes);  // Audit log viewer
 app.get('/api/health', (req, res) => {
   res.json({ success: true, status: '✅ API is running', timestamp: new Date().toISOString() });
 });
+
+// Serve static files from frontend/dist in production
+if (process.env.NODE_ENV === 'production') {
+  const __filename = fileURLToPath(import.meta.url);
+  const __dirname = path.dirname(__filename);
+  const buildPath = path.join(__dirname, '../../frontend/dist');
+  
+  app.use(express.static(buildPath));
+  
+  // For any other request, send the index.html (client-side routing)
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(buildPath, 'index.html'));
+  });
+}
 
 // Device Helper: Reinitialize admin (development only)
 app.post('/api/dev/reset-admin', async (req, res) => {
