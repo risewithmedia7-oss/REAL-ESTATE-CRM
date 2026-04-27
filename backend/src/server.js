@@ -56,7 +56,21 @@ const skipRateLimit = isDevelopment || process.env.SKIP_RATE_LIMIT === 'true';
 // ════════════════════════════════════════════════════════════
 
 // Set security HTTP headers
-app.use(helmet());
+// Set security HTTP headers with custom CSP for Cloudinary and WebSockets
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      imgSrc: ["'self'", "data:", "blob:", "https://res.cloudinary.com", "https://images.unsplash.com"],
+      connectSrc: ["'self'", "https://res.cloudinary.com", "wss://*.onrender.com", "ws://localhost:*"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com"],
+      objectSrc: ["'none'"],
+      upgradeInsecureRequests: [],
+    },
+  },
+}));
 
 // CORS configuration
 app.use(cors({
