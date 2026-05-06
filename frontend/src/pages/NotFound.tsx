@@ -1,30 +1,24 @@
-import { useLocation, Link } from "react-router-dom";
-import { useEffect } from "react";
-import Navbar from "@/components/Navbar";
+import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 
 const NotFound = () => {
-  const location = useLocation();
-
-  useEffect(() => {
-    console.error("404 Error: User attempted to access non-existent route:", location.pathname);
-  }, [location.pathname]);
-
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <div className="flex min-h-[80vh] items-center justify-center px-6">
-        <div className="text-center glass-panel-strong rounded-sm p-16 max-w-md">
-          <h1 className="mb-4 font-serif text-7xl font-bold text-primary">404</h1>
-          <p className="mb-6 font-sans text-lg text-muted-foreground">
-            This page could not be found
-          </p>
-          <Link
-            to="/"
-            className="inline-block px-8 py-3.5 bg-primary text-primary-foreground font-sans text-sm uppercase tracking-widest font-medium rounded-sm transition-all duration-300 hover:shadow-lg hover:shadow-primary/20"
-          >
-            Return Home
-          </Link>
-        </div>
+    <div className="min-h-screen bg-[#0B0F1A] flex flex-col items-center justify-center px-6">
+      <div className="grain-overlay" />
+      <div className="relative z-10 text-center">
+        <span className="font-display text-[120px] font-300 text-[rgba(201,169,110,0.15)] leading-none block mb-4">
+          404
+        </span>
+        <h1 className="font-display text-4xl text-[#F5F0E8] tracking-[-0.02em] mb-4">
+          Page not found
+        </h1>
+        <p className="font-body text-sm text-[#8A8578] mb-10 max-w-sm mx-auto">
+          The page you're looking for doesn't exist or has been moved.
+        </p>
+        <Link to="/" className="btn-primary">
+          Return Home
+          <ArrowRight size={16} />
+        </Link>
       </div>
     </div>
   );

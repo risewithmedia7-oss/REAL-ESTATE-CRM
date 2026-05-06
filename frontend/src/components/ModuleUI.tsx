@@ -58,7 +58,7 @@ export const InfoCard: React.FC<InfoCardProps> = ({
   return (
     <div
       onClick={onClick}
-      className={`p-6 rounded-xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 shadow-sm hover:shadow-md transition-all ${
+      className={`p-6 rounded-[24px] border border-slate-200 bg-gradient-to-br from-white to-slate-50 shadow-sm hover:shadow-md transition-all ${
         onClick ? 'cursor-pointer hover:border-slate-300' : ''
       }`}
     >

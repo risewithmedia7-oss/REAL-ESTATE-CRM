@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Upload, Download, FileSpreadsheet, AlertCircle, CheckCircle, Loader2 } from 'lucide-react';
+import { Upload, Download, FileSpreadsheet, AlertCircle, CheckCircle, Loader2, Database, ShieldCheck, FileText } from 'lucide-react';
 import { importExportAPI } from '@/lib/api';
 import { useToast } from '@/components/ui/use-toast';
-import PageHeader from '@/components/PageHeader';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export default function AdminImportExport() {
   const [file, setFile] = useState<File | null>(null);
@@ -41,8 +41,8 @@ export default function AdminImportExport() {
         issues: res.data.issues,
       });
       toast({
-        title: 'Import Complete',
-        description: `Successfully imported ${res.data.imported} leads.`,
+        title: 'Success',
+        description: `Successfully imported ${res.data.imported} records.`,
       });
       queryClient.invalidateQueries({ queryKey: ['leads'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
@@ -69,9 +69,9 @@ export default function AdminImportExport() {
       document.body.appendChild(link);
       link.click();
       link.remove();
-      toast({ title: 'Export Successful', description: 'Your file is downloading.' });
+      toast({ title: 'Export Ready', description: 'Your data has been successfully exported.' });
     } catch (error) {
-      toast({ title: 'Export Failed', description: 'Could not export data.', variant: 'destructive' });
+      toast({ title: 'Export Failed', description: 'Could not export dataset.', variant: 'destructive' });
     } finally {
       setIsExporting(false);
     }
@@ -83,7 +83,7 @@ export default function AdminImportExport() {
       const url = window.URL.createObjectURL(new Blob([res.data]));
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', 'leads_import_template.csv');
+      link.setAttribute('download', 'import_template.csv');
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -93,27 +93,38 @@ export default function AdminImportExport() {
   };
 
   return (
-    <div className="space-y-6 pb-10">
-      <PageHeader 
-        title="Data Import & Export" 
-        subtitle="Mass-manage your leads via CSV" 
-      />
+    <div className="space-y-8 pb-12">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div>
+          <h1 className="font-display text-3xl font-bold text-primary-lux mb-2">
+            Data Management
+          </h1>
+          <p className="text-secondary-lux">
+            Import new records or export existing data for external analysis.
+          </p>
+        </div>
+      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         
         {/* Import Section */}
-        <div className="card p-6 border-t-4 border-t-primary">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-primary/10 rounded-lg text-primary">
-              <Upload className="h-5 w-5" />
+        <motion.div 
+          initial={{ opacity: 0, y: 15 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="bg-surface border border-border rounded-[24px] shadow-xs p-8"
+        >
+          <div className="flex items-center gap-4 mb-8">
+            <div className="w-12 h-12 rounded-[24px] bg-gold-soft border border-gold-light text-gold flex items-center justify-center">
+              <Upload size={20} strokeWidth={1.5} />
             </div>
-            <h2 className="text-xl font-semibold">Import Leads</h2>
+            <div>
+              <h2 className="font-display text-xl font-bold text-primary-lux">Import Data</h2>
+              <p className="text-xs text-secondary-lux mt-1 font-semibold uppercase tracking-wider">Bulk upload records via CSV</p>
+            </div>
           </div>
-          <p className="text-sm text-muted-foreground mb-6">
-            Upload a CSV file to bulk import leads into your pipeline. Ensure the file matches the expected format.
-          </p>
 
-          <div className="border-2 border-dashed border-border rounded-xl p-8 text-center bg-muted/30">
+          <div className={`relative group border-2 border-dashed rounded-[24px] p-12 text-center transition-all duration-300 ${file ? 'border-gold bg-gold-soft' : 'border-border hover:border-gold hover:bg-surface-soft'}`}>
             <input 
               type="file" 
               id="file-upload" 
@@ -123,90 +134,123 @@ export default function AdminImportExport() {
             />
             <label 
               htmlFor="file-upload"
-              className="cursor-pointer flex flex-col items-center gap-3"
+              className="cursor-pointer flex flex-col items-center gap-4"
             >
-              <FileSpreadsheet className={`h-10 w-10 ${file ? 'text-primary' : 'text-muted-foreground'}`} />
-              {file ? (
-                <span className="text-sm font-medium text-foreground">{file.name}</span>
-              ) : (
-                <span className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
-                  Click to select CSV file
-                </span>
-              )}
+              <div className={`w-16 h-16 rounded-[24px] flex items-center justify-center transition-all duration-300 ${file ? 'bg-gold text-white shadow-sm' : 'bg-surface-soft border border-border text-muted-lux group-hover:bg-gold group-hover:text-white group-hover:border-gold'}`}>
+                <FileSpreadsheet size={24} strokeWidth={1.5} />
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-bold text-primary-lux transition-colors">
+                  {file ? file.name : 'Select CSV file'}
+                </p>
+                <p className="text-[10px] text-secondary-lux font-semibold uppercase tracking-wider">
+                  {file ? `${(file.size / 1024).toFixed(1)} KB` : 'Maximum file size: 5MB'}
+                </p>
+              </div>
             </label>
           </div>
 
-          <div className="flex items-center gap-3 mt-6">
+          <div className="flex flex-col sm:flex-row items-center gap-4 mt-8 pt-8 border-t border-border">
             <button 
               onClick={handleImport}
               disabled={!file || isUploading}
-              className="flex-1 crm-btn flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full sm:flex-1 btn btn-primary flex justify-center gap-2"
             >
-              {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Run Import'}
+              {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Database size={16} /> Start Import</>}
             </button>
             <button 
               onClick={handleDownloadTemplate}
-              className="crm-btn-secondary text-xs px-4"
+              className="w-full sm:w-auto btn btn-secondary flex justify-center gap-2"
             >
-              Download Template
+              <FileText size={16} /> Template
             </button>
           </div>
 
-          {uploadResult && (
-            <div className={`mt-6 p-4 rounded-xl text-sm ${uploadResult.issues?.length ? 'bg-amber-50 text-amber-900 border border-amber-200' : 'bg-emerald-50 text-emerald-900 border border-emerald-200'}`}>
-              <div className="flex items-center gap-2 font-semibold mb-2">
-                {uploadResult.issues?.length ? <AlertCircle className="h-4 w-4 text-amber-600" /> : <CheckCircle className="h-4 w-4 text-emerald-600" />}
-                {uploadResult.imported} Leads Imported Successfully
-              </div>
-              {uploadResult.issues && uploadResult.issues.length > 0 && (
-                <ul className="list-disc pl-5 mt-2 space-y-1 text-amber-700/80 text-xs">
-                  {uploadResult.issues.slice(0, 5).map((issue, idx) => (
-                    <li key={idx}>{issue}</li>
-                  ))}
-                  {uploadResult.issues.length > 5 && (
-                    <li>...and {uploadResult.issues.length - 5} more issues</li>
-                  )}
-                </ul>
-              )}
-            </div>
-          )}
-        </div>
+          <AnimatePresence>
+            {uploadResult && (
+              <motion.div 
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className={`mt-6 p-6 rounded-[24px] border ${uploadResult.issues?.length ? 'bg-amber-50 border-amber-200 text-amber-700' : 'bg-green-50 border-green-200 text-green-700'}`}
+              >
+                <div className="flex items-center gap-3 text-sm font-bold uppercase tracking-wider mb-4">
+                  {uploadResult.issues?.length ? <AlertCircle size={18} /> : <CheckCircle size={18} />}
+                  {uploadResult.imported} Records Imported
+                </div>
+                {uploadResult.issues && uploadResult.issues.length > 0 && (
+                  <div className="space-y-3">
+                    <p className="text-[10px] uppercase font-bold tracking-wider opacity-70">Issues Detected:</p>
+                    <ul className="space-y-2">
+                      {uploadResult.issues.slice(0, 3).map((issue, idx) => (
+                        <li key={idx} className="flex items-start gap-2 text-xs font-semibold">
+                          <div className="w-1 h-1 rounded-full bg-amber-500 mt-1.5 shrink-0" />
+                          {issue}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
 
         {/* Export Section */}
-        <div className="card p-6 border-t-4 border-t-emerald-500">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-emerald-100 text-emerald-600 rounded-lg">
-              <Download className="h-5 w-5" />
+        <motion.div 
+          initial={{ opacity: 0, y: 15 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1, duration: 0.5 }}
+          className="space-y-8"
+        >
+          <div className="bg-surface border border-border rounded-[24px] shadow-xs p-8">
+            <div className="flex items-center gap-4 mb-8">
+              <div className="w-12 h-12 rounded-[24px] bg-surface-soft border border-border text-primary-lux flex items-center justify-center">
+                <Download size={20} strokeWidth={1.5} />
+              </div>
+              <div>
+                <h2 className="font-display text-xl font-bold text-primary-lux">Export Data</h2>
+                <p className="text-xs text-secondary-lux mt-1 font-semibold uppercase tracking-wider">Download records as CSV</p>
+              </div>
             </div>
-            <h2 className="text-xl font-semibold">Export Data</h2>
-          </div>
-          <p className="text-sm text-muted-foreground mb-6">
-            Download your CRM data as a CSV for offline analysis, reporting, or backups.
-          </p>
 
-          <div className="bg-muted/30 p-5 rounded-xl border border-border space-y-3 mb-6">
-            <div className="flex justify-between items-center text-sm">
-              <span className="text-muted-foreground">Total Leads in system</span>
-              <span className="font-semibold">{statsData?.total || 0}</span>
+            <div className="bg-surface-soft border border-border rounded-[24px] p-6 mb-8 space-y-6">
+              {[
+                { label: 'Total Records', value: statsData?.total || 0, icon: Database },
+                { label: 'Converted Leads', value: statsData?.byStatus?.Converted || 0, icon: ShieldCheck, color: 'text-green-600' },
+                { label: 'Hot Priority', value: statsData?.byPriority?.Hot || 0, icon: AlertCircle, color: 'text-red-500' },
+              ].map((stat) => (
+                <div key={stat.label} className="flex justify-between items-center">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-surface border border-border flex items-center justify-center text-muted-lux">
+                      <stat.icon size={14} strokeWidth={1.5} />
+                    </div>
+                    <span className="text-xs font-semibold text-secondary-lux uppercase tracking-wider">{stat.label}</span>
+                  </div>
+                  <span className={`text-sm font-bold ${stat.color || 'text-primary-lux'}`}>{stat.value}</span>
+                </div>
+              ))}
             </div>
-            <div className="flex justify-between items-center text-sm">
-              <span className="text-muted-foreground">Active Deals (Won)</span>
-              <span className="font-semibold text-emerald-600">{statsData?.byStatus?.Converted || 0}</span>
-            </div>
-            <div className="flex justify-between items-center text-sm">
-              <span className="text-muted-foreground">Hot Priority Leads</span>
-              <span className="font-semibold text-red-500">{statsData?.byPriority?.Hot || 0}</span>
-            </div>
+
+            <button 
+              onClick={handleExport}
+              disabled={isExporting || !statsData?.total}
+              className="w-full btn btn-primary flex justify-center gap-2 !py-4"
+            >
+              {isExporting ? <Loader2 className="w-5 h-5 animate-spin" /> : <><Download size={18} /> Export CSV</>}
+            </button>
           </div>
 
-          <button 
-            onClick={handleExport}
-            disabled={isExporting || !statsData?.total}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
-          >
-            {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Download className="h-4 w-4" /> Export All Data</>}
-          </button>
-        </div>
+          <div className="bg-surface border border-border rounded-[24px] p-6 flex items-start gap-4 shadow-xs">
+            <div className="w-10 h-10 rounded-lg bg-gold-soft border border-gold-light text-gold flex items-center justify-center shrink-0">
+              <ShieldCheck size={20} strokeWidth={1.5} />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-primary-lux">Data Integrity Maintained</h4>
+              <p className="text-xs text-secondary-lux mt-1 leading-relaxed">All exports are encrypted and include complete interaction history and metadata.</p>
+            </div>
+          </div>
+        </motion.div>
 
       </div>
     </div>

@@ -66,6 +66,9 @@ export const useRealtimeNotifications = (options: UseRealtimeNotificationsOption
   const maxReconnectAttempts = 5;
 
   const loadNotifications = useCallback(async () => {
+    const token = localStorage.getItem('adminToken') || localStorage.getItem('userToken') || localStorage.getItem('token');
+    if (!token) return;
+
     try {
       const [notificationsResponse, unreadCountResponse] = await Promise.all([
         apiClient.get('/notifications', { params: { limit: 25 } }),

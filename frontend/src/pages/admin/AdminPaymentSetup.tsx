@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { CreditCard, CheckCircle, ShieldCheck, ArrowRight, Loader2 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { CreditCard, CheckCircle, ShieldCheck, ArrowRight, Loader2, Sparkles, Zap, Globe, Lock } from 'lucide-react';
 import apiClient from '@/lib/api';
 import { useAuth } from '@/components/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
 
-// To use Razorpay, we normally load the script.
 const RAZORPAY_SCRIPT = 'https://checkout.razorpay.com/v1/checkout.js';
 
 export default function AdminPaymentSetup() {
@@ -29,26 +28,23 @@ export default function AdminPaymentSetup() {
     try {
       const res = await loadScript(RAZORPAY_SCRIPT);
       if (!res) {
-        toast({ title: 'Error', description: 'Failed to load Razorpay SDK', variant: 'destructive' });
+        toast({ title: 'PROTOCOL_ERROR', description: 'Failed to initialize encryption layer (Razorpay SDK)', variant: 'destructive' });
         return;
       }
 
-      // 1. Create order on backend
       const { data: orderData } = await apiClient.post('/payments/create-order', {
-        amount: 4999, // INR 4,999.00
+        amount: 4999,
         companyId: admin?.companyId
       });
 
-      // 2. Open Razorpay Checkout
       const options = {
         key: 'rzp_test_ShHsp11tIcfjHK',
         amount: orderData.data.amount,
         currency: orderData.data.currency,
-        name: 'Estate Luxe Glow',
-        description: 'SaaS CRM Subscription',
+        name: 'ESTATE LUXE GLOW',
+        description: 'PROTOCOL_ACTIVATION_SUBSCRIPTION',
         order_id: orderData.data.orderId,
         handler: async function (response: any) {
-          // 3. Verify payment on backend
           try {
             await apiClient.post('/payments/verify', {
               razorpay_order_id: response.razorpay_order_id,
@@ -57,17 +53,16 @@ export default function AdminPaymentSetup() {
               companyId: admin?.companyId
             });
 
-            // 4. Update local state to unlock CRM
             const storedAdmin = JSON.parse(localStorage.getItem('adminUser') || '{}');
             if (storedAdmin.company) {
               storedAdmin.company.isActive = true;
               localStorage.setItem('adminUser', JSON.stringify(storedAdmin));
             }
 
-            toast({ title: 'Payment Successful', description: 'Your CRM is now active!' });
+            toast({ title: 'PROTOCOL_ACTIVE', description: 'Nexus synchronization established. Welcome to the elite tier.' });
             window.location.href = '/admin/dashboard';
           } catch (err) {
-            toast({ title: 'Verification Failed', description: 'Please contact support', variant: 'destructive' });
+            toast({ title: 'VERIFICATION_FAILURE', description: 'Security audit failed. Contact Nexus support.', variant: 'destructive' });
           }
         },
         prefill: {
@@ -75,7 +70,7 @@ export default function AdminPaymentSetup() {
           email: admin?.email,
         },
         theme: {
-          color: '#1a1a1a',
+          color: '#000000',
         },
       };
 
@@ -83,8 +78,8 @@ export default function AdminPaymentSetup() {
       rzp.open();
     } catch (err: any) {
       toast({ 
-        title: 'Payment Error', 
-        description: err.response?.data?.message || 'Failed to initialize payment',
+        title: 'INITIALIZATION_FAILED', 
+        description: err.response?.data?.message || 'Transaction handshake aborted.',
         variant: 'destructive'
       });
     } finally {
@@ -93,66 +88,100 @@ export default function AdminPaymentSetup() {
   };
 
   return (
-    <div className="min-h-screen bg-muted/30 flex items-center justify-center p-6">
+    <div className="min-h-screen bg-zinc-950 flex items-center justify-center p-8 overflow-hidden relative">
+      {/* Cinematic Atmosphere */}
+      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-accent/10 blur-[150px] rounded-full -mr-64 -mt-64 animate-pulse" />
+      <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-accent/5 blur-[150px] rounded-full -ml-64 -mb-64" />
+      
       <motion.div 
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
-        className="max-w-md w-full bg-white rounded-3xl border border-border shadow-xl overflow-hidden"
+        transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+        className="max-w-4xl w-full grid grid-cols-1 md:grid-cols-2 rounded-[3rem] border border-white/5 overflow-hidden relative z-10 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]"
       >
-        <div className="bg-foreground p-8 text-white text-center">
-          <div className="h-16 w-16 bg-white/10 rounded-2xl flex items-center justify-center mx-auto mb-4 backdrop-blur-sm">
-            <CreditCard size={32} />
+        {/* Visual Brand Side */}
+        <div className="bg-zinc-900/50 backdrop-blur-3xl p-16 text-white flex flex-col justify-between relative overflow-hidden border-r border-white/5">
+          <div className="space-y-12 relative z-10">
+            <div className="w-20 h-20 rounded-[2rem] bg-zinc-950 border border-white/10 flex items-center justify-center shadow-2xl group transition-transform duration-700 hover:scale-110">
+              <Sparkles size={32} className="text-accent" />
+            </div>
+            <div className="space-y-6">
+              <h1 className="font-serif text-5xl leading-tight tracking-tighter text-white">
+                Nexus<br />
+                <span className="italic text-accent">Evolution</span>
+              </h1>
+              <p className="ui-label text-[10px] text-white/20 tracking-[0.4em] uppercase font-bold">Activate core protocol synchronization</p>
+            </div>
           </div>
-          <h1 className="font-serif text-2xl font-bold mb-2">Activate Your CRM</h1>
-          <p className="font-sans text-sm text-white/60">Complete your subscription to unlock all features</p>
+
+          <div className="space-y-8 relative z-10 pt-16">
+            {[
+              { icon: Zap, text: 'Massive Records Sync' },
+              { icon: Globe, text: 'Multi-Tenant Isolation' },
+              { icon: ShieldCheck, text: 'Encrypted Logistics' }
+            ].map((feature, i) => (
+              <motion.div 
+                key={i}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.5 + (i * 0.1), duration: 0.8 }}
+                className="flex items-center gap-5 text-white/40"
+              >
+                <div className="w-10 h-10 rounded-[24px] bg-zinc-950 border border-white/5 flex items-center justify-center text-accent">
+                  <feature.icon size={16} strokeWidth={1.5} />
+                </div>
+                <span className="ui-label text-[10px] font-bold tracking-[0.3em] uppercase">{feature.text}</span>
+              </motion.div>
+            ))}
+          </div>
         </div>
 
-        <div className="p-8 space-y-6">
-          <div className="space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="mt-1 h-5 w-5 rounded-full bg-green-50 flex items-center justify-center text-green-600">
-                <CheckCircle size={14} />
+        {/* Action Side */}
+        <div className="p-16 flex flex-col justify-center bg-zinc-950/80 backdrop-blur-3xl">
+          <div className="space-y-12">
+            <div className="space-y-4">
+              <h4 className="ui-label text-[10px] tracking-[0.4em] text-white/20 uppercase font-bold ml-2">Selected Protocol</h4>
+              <div className="luxury-card p-8 bg-zinc-900/50 border-white/5 flex justify-between items-end group hover:border-accent/30 transition-all duration-700">
+                <div className="space-y-2">
+                  <p className="font-serif text-2xl text-white">Elite Tier</p>
+                  <p className="ui-label text-[9px] text-white/20 tracking-[0.3em] uppercase font-bold">Monthly Billing Cycle</p>
+                </div>
+                <div className="text-right space-y-1">
+                  <p className="font-serif text-4xl text-white tracking-tighter">₹4,999</p>
+                  <p className="ui-label text-[9px] text-accent font-bold tracking-[0.3em] uppercase">Billed_INR</p>
+                </div>
               </div>
-              <p className="font-sans text-sm text-muted-foreground">Unlimited property listings & leads</p>
             </div>
-            <div className="flex items-start gap-3">
-              <div className="mt-1 h-5 w-5 rounded-full bg-green-50 flex items-center justify-center text-green-600">
-                <CheckCircle size={14} />
+
+            <div className="space-y-8">
+              <p className="ui-label text-[10px] text-white/10 leading-relaxed tracking-[0.3em] uppercase font-bold">
+                By proceeding, you authorize the initialization of transactional protocols. Data sovereignty retained.
+              </p>
+              
+              <button
+                onClick={handlePayment}
+                disabled={loading}
+                className="luxury-button w-full h-20 text-[11px] flex items-center justify-center gap-5 disabled:opacity-20"
+              >
+                {loading ? <Loader2 className="animate-spin" size={24} /> : (
+                  <>
+                    INITIALIZE PAYMENT
+                    <ArrowRight size={20} className="group-hover:translate-x-2 transition-transform duration-700" />
+                  </>
+                )}
+              </button>
+            </div>
+
+            <div className="flex flex-col items-center gap-6 pt-6">
+              <div className="flex items-center gap-4 text-white/10">
+                <Lock size={14} />
+                <span className="ui-label text-[9px] tracking-[0.3em] uppercase font-bold">AES_256_SECURED_BY_RAZORPAY</span>
               </div>
-              <p className="font-sans text-sm text-muted-foreground">Multi-tenant agent management</p>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className="mt-1 h-5 w-5 rounded-full bg-green-50 flex items-center justify-center text-green-600">
-                <CheckCircle size={14} />
+              <div className="flex gap-8 opacity-20 text-white">
+                <CreditCard size={24} strokeWidth={1.5} />
+                <Globe size={24} strokeWidth={1.5} />
               </div>
-              <p className="font-sans text-sm text-muted-foreground">Advanced analytics & automated reports</p>
             </div>
-          </div>
-
-          <div className="bg-muted/50 rounded-2xl p-5 border border-border">
-            <div className="flex justify-between items-center mb-1">
-              <p className="font-sans text-sm font-medium text-foreground">Pro Plan</p>
-              <p className="font-sans text-sm font-bold text-foreground">₹4,999/mo</p>
-            </div>
-            <p className="font-sans text-xs text-muted-foreground">Billed monthly. Cancel anytime.</p>
-          </div>
-
-          <button
-            onClick={handlePayment}
-            disabled={loading}
-            className="w-full py-4 bg-foreground text-white font-sans text-sm font-bold uppercase tracking-widest rounded-xl hover:opacity-90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-          >
-            {loading ? <Loader2 className="animate-spin" size={18} /> : (
-              <>
-                Pay & Activate
-                <ArrowRight size={18} />
-              </>
-            )}
-          </button>
-
-          <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground font-sans">
-            <ShieldCheck size={12} />
-            Secure payment powered by Razorpay
           </div>
         </div>
       </motion.div>

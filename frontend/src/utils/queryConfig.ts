@@ -122,6 +122,7 @@ export const queryKeys = {
     all: ['analytics'] as const,
     overview: (range: any) => [...queryKeys.analytics.all, 'overview', { ...range }] as const,
     performance: () => [...queryKeys.analytics.all, 'performance'] as const,
+    reports: (params: any) => [...queryKeys.analytics.all, 'reports', { ...params }] as const,
   },
 
   // Auth & User

@@ -1,125 +1,94 @@
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
-  Building2,
-  CalendarCheck,
   Users,
+  Building2,
+  UserCircle,
   Handshake,
-  UserRound,
-  MapPin,
+  Home,
+  Calendar,
+  BarChart2,
   Banknote,
-  User,
-  LogOut,
-  ChevronRight,
-  ShieldCheck,
-  Zap,
-  ArrowUpDown,
+  CheckSquare,
+  FileDown,
+  Settings,
 } from 'lucide-react';
 import { useAuth } from '@/components/AuthContext';
 
 const navLinks = [
-  { label: 'Dashboard',    to: '/admin/dashboard',   icon: LayoutDashboard },
-  { label: 'Properties',   to: '/admin/properties',  icon: Building2 },
-  { label: 'Leads',        to: '/admin/leads',       icon: Users },
-  { label: 'Deals',        to: '/admin/deals',       icon: Handshake },
-  { label: 'Contacts',     to: '/admin/contacts',    icon: UserRound },
-  { label: 'Site Visits',  to: '/admin/visits',      icon: MapPin },
-  { label: 'Automation',   to: '/admin/automation',  icon: Zap },
-  { label: 'Import/Export',to: '/admin/import-export',icon: ArrowUpDown },
-  { label: 'Profile',      to: '/admin/profile',     icon: User },
+  { label: 'Intelligence', to: '/admin/dashboard', icon: LayoutDashboard },
+  { label: 'Leads Pipeline', to: '/admin/leads', icon: Users },
+  { label: 'Portfolio', to: '/admin/properties', icon: Building2 },
+  { label: 'Relations', to: '/admin/contacts', icon: UserCircle },
+  { label: 'Active Deals', to: '/admin/deals', icon: Handshake },
+  { label: 'Booking Desk', to: '/admin/bookings', icon: Home },
+  { label: 'Site Tours', to: '/admin/visits', icon: Calendar },
+  { label: 'Insights', to: '/admin/analytics', icon: BarChart2 },
+  { label: 'Commissions', to: '/admin/commissions', icon: Banknote },
+  { label: 'Workflows', to: '/admin/automation', icon: CheckSquare },
+  { label: 'Data Exchange', to: '/admin/import-export', icon: FileDown },
+  { label: 'Settings', to: '/admin/settings', icon: Settings },
 ];
 
 export default function AdminSidebar() {
   const location = useLocation();
-  const navigate = useNavigate();
-  const { admin, logout, isCompanyActive } = useAuth();
+  const { admin } = useAuth();
 
-  const handleLogout = () => {
-    logout();
-    navigate('/admin/login');
+  const isActive = (to: string) => {
+    if (to === '/admin/settings') return location.pathname.startsWith('/admin/settings');
+    return location.pathname === to || location.pathname.startsWith(`${to}/`);
   };
 
-  const isActive = (to: string) =>
-    location.pathname === to || location.pathname.startsWith(to + '/');
-
-  const filteredLinks = isCompanyActive 
-    ? navLinks 
-    : [
-        { label: 'Subscription', to: '/admin/payment-setup', icon: Banknote },
-        { label: 'Profile',      to: '/admin/profile',      icon: User },
-      ];
+  const initials = admin?.name
+    ? admin.name.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)
+    : 'AD';
 
   return (
-    <aside className="crm-sidebar flex flex-col h-screen sticky top-0 overflow-y-auto no-scrollbar">
+    <aside className="crm-sidebar" aria-label="CRM Navigation">
       {/* Brand */}
-      <div className="px-5 py-6 border-b border-[hsl(var(--sidebar-border))]">
-        <div className="flex items-center gap-2.5">
-          <div
-            className="h-8 w-8 rounded-md flex items-center justify-center flex-shrink-0"
-            style={{ background: 'hsl(var(--primary))' }}
-          >
-            <Building2 className="h-4 w-4 text-white" />
-          </div>
-          <div>
-            <p className="text-[13px] font-bold tracking-widest uppercase text-white/90">
-              {isCompanyActive ? 'Estate Luxe' : 'Pending Activation'}
-            </p>
-            <p className="text-[10px] text-white/40 tracking-wider uppercase mt-0.5">
-              CRM
-            </p>
-          </div>
-        </div>
+      <div className="mb-10">
+        <Link to="/admin/dashboard" className="group">
+          <span className="font-display text-2xl text-[#1E2235] tracking-[-0.02em]">
+            Estately<span className="text-[#C9A96E]">.</span>
+          </span>
+          <span className="block font-body text-[10px] text-[#8A8578] uppercase tracking-[0.2em] mt-1">
+            Workspace
+          </span>
+        </Link>
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 px-3 py-4 space-y-0.5">
-        <p className="px-3 pb-2 text-[10px] uppercase tracking-[0.15em] text-white/30 font-medium">
-          {isCompanyActive ? 'Workspace' : 'Activation Required'}
-        </p>
-        {filteredLinks.map(({ label, to, icon: Icon }) => (
-          <Link
-            key={to}
-            to={to}
-            className={`crm-sidebar-link ${isActive(to) ? 'active' : ''}`}
-          >
-            <Icon className="h-4 w-4 flex-shrink-0" />
-            <span className="flex-1">{label}</span>
-            {isActive(to) && <ChevronRight className="h-3 w-3 opacity-60" />}
-          </Link>
-        ))}
-
-        {admin?.role === 'superadmin' && (
-          <>
-            <p className="px-3 pb-2 pt-6 text-[10px] uppercase tracking-[0.15em] text-white/30 font-medium">
-              System
-            </p>
+      <nav className="flex-1 flex flex-col gap-0.5 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
+        {navLinks.map(({ label, to, icon: Icon }) => {
+          const active = isActive(to);
+          return (
             <Link
-              to="/admin/approvals"
-              className={`crm-sidebar-link ${isActive('/admin/approvals') ? 'active' : ''}`}
+              key={to}
+              to={to}
+              className={`sidebar-nav-item ${active ? 'active' : ''}`}
             >
-              <ShieldCheck className="h-4 w-4 flex-shrink-0 text-amber-400" />
-              <span className="flex-1">Approvals</span>
-              {isActive('/admin/approvals') && <ChevronRight className="h-3 w-3 opacity-60" />}
+              <Icon size={16} className={active ? 'text-[#C9A96E]' : ''} />
+              <span>{label}</span>
             </Link>
-          </>
-        )}
+          );
+        })}
       </nav>
 
-      {/* User + Logout */}
-      <div className="px-3 pb-5 pt-3 border-t border-[hsl(var(--sidebar-border))]">
-        {admin?.name && (
-          <div className="px-3 py-2.5 mb-2 rounded-lg" style={{ background: 'hsl(var(--sidebar-hover-bg))' }}>
-            <p className="text-[11px] uppercase tracking-wider text-white/35 mb-0.5">Admin</p>
-            <p className="text-sm font-medium text-white/80 truncate">{admin.name}</p>
+      {/* Profile */}
+      <div className="mt-auto pt-6 border-t border-[rgba(201,169,110,0.15)]">
+        <Link to="/admin/profile" className="flex items-center gap-3 group">
+          <div className="w-9 h-9 bg-white border border-[rgba(201,169,110,0.3)] flex items-center justify-center">
+            <span className="font-body text-[10px] font-500 text-[#C9A96E]">{initials}</span>
           </div>
-        )}
-        <button
-          onClick={handleLogout}
-          className="crm-sidebar-link w-full hover:!text-red-400"
-        >
-          <LogOut className="h-4 w-4 flex-shrink-0" />
-          <span>Sign out</span>
-        </button>
+          <div>
+            <p className="font-body text-[12px] font-500 text-[#1E2235] group-hover:text-[#C9A96E] transition-colors">
+              {admin?.name || 'Admin'}
+            </p>
+            <p className="font-body text-[10px] text-[#8A8578]">
+              {admin?.role || 'Manager'}
+            </p>
+          </div>
+        </Link>
       </div>
     </aside>
   );

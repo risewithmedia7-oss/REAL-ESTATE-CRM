@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { X } from "lucide-react";
+import { X, Building2 } from "lucide-react";
 
 const CompanyOnboardingBanner = () => {
   const [isVisible, setIsVisible] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Check if user dismissed banner in this session
     const isDismissed = sessionStorage.getItem("dismissCompanyBanner");
     if (isDismissed === "true") {
       setIsVisible(false);
@@ -32,88 +31,50 @@ const CompanyOnboardingBanner = () => {
     <AnimatePresence>
       {isVisible && (
         <motion.div
-          initial={{ opacity: 0, y: -10 }}
+          initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={{ duration: 0.3 }}
-          className="w-full bg-foreground text-white shadow-md border-b border-white/10"
+          exit={{ opacity: 0, y: -20 }}
+          className="w-full bg-surface border-b border-border relative z-[100]"
         >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-            {/* Desktop: Horizontal Layout */}
-            <div className="hidden md:flex items-center justify-between gap-6">
-              {/* Left: Message */}
-              <div className="flex items-center gap-3 flex-1 min-w-0">
-                <span className="text-2xl flex-shrink-0">🏢</span>
-                <div className="min-w-0">
-                  <p className="font-serif font-bold text-lg text-white">
-                    Build Your Real Estate Empire
-                  </p>
-                  <p className="text-sm text-white/70">
-                    Get your own CRM platform to manage leads, properties & team
+          <div className="max-w-7xl mx-auto px-6 md:px-10 py-4">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-6 md:gap-8">
+              
+              {/* Message */}
+              <div className="flex items-center gap-4 text-center md:text-left">
+                <div className="w-10 h-10 bg-surface-soft border border-border flex items-center justify-center shrink-0 rounded-[24px]">
+                  <Building2 size={18} className="text-gold" />
+                </div>
+                <div>
+                  <h4 className="font-display text-sm font-bold text-primary-lux">Architect Your Empire</h4>
+                  <p className="text-[10px] text-secondary-lux uppercase tracking-wider font-semibold">
+                    Institutional CRM solutions for elite portfolios.
                   </p>
                 </div>
               </div>
 
-              {/* Right: CTA */}
-              <div className="flex items-center gap-4 flex-shrink-0">
+              {/* CTAs */}
+              <div className="flex flex-wrap items-center justify-center gap-6">
                 <button
                   onClick={handleCreateCRM}
-                  className="bg-white hover:bg-white/90 text-foreground font-serif font-bold px-6 py-2.5 rounded-lg transition-all duration-200 shadow-lg hover:shadow-xl hover:scale-105 whitespace-nowrap"
+                  className="px-6 py-2 bg-gold text-white text-[10px] font-bold uppercase tracking-wider transition-colors hover:bg-gold-dark rounded-md shadow-sm"
                 >
-                  Create CRM Platform
+                  Create Platform
                 </button>
                 <button
                   onClick={handleAdminLogin}
-                  className="text-white/80 hover:text-white text-sm underline transition-colors duration-200 whitespace-nowrap"
+                  className="text-[10px] text-secondary-lux hover:text-primary-lux transition-colors uppercase tracking-wider font-bold"
                 >
-                  Already registered?
+                  Advisor Login
                 </button>
+                <div className="w-px h-4 bg-border hidden sm:block" />
                 <button
                   onClick={handleClose}
-                  className="text-white/60 hover:text-white p-1.5 hover:bg-white/10 rounded-lg transition-colors ml-2"
+                  className="text-muted-lux hover:text-primary-lux transition-colors"
                 >
-                  <X size={20} />
-                </button>
-              </div>
-            </div>
-
-            {/* Mobile: Vertical Stack */}
-            <div className="md:hidden">
-              <div className="flex items-start justify-between gap-3 mb-3">
-                <div className="flex items-start gap-3 flex-1 min-w-0">
-                  <span className="text-2xl flex-shrink-0 mt-0.5">🏢</span>
-                  <div className="min-w-0">
-                    <p className="font-serif font-bold text-base text-white">
-                      Build Your Real Estate Empire
-                    </p>
-                    <p className="text-xs text-white/70 mt-0.5">
-                      Get your own CRM to manage leads, properties & team
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={handleClose}
-                  className="text-white/60 hover:text-white p-1.5 hover:bg-white/10 rounded-lg flex-shrink-0"
-                >
-                  <X size={18} />
+                  <X size={16} strokeWidth={2} />
                 </button>
               </div>
 
-              {/* Mobile Buttons */}
-              <div className="flex flex-col gap-2">
-                <button
-                  onClick={handleCreateCRM}
-                  className="w-full bg-white hover:bg-white/90 text-foreground font-serif font-bold py-2.5 rounded-lg transition-all duration-200 text-sm"
-                >
-                  Create CRM Platform
-                </button>
-                <button
-                  onClick={handleAdminLogin}
-                  className="text-center text-white/80 hover:text-white text-sm underline transition-colors py-1"
-                >
-                  Already registered?
-                </button>
-              </div>
             </div>
           </div>
         </motion.div>

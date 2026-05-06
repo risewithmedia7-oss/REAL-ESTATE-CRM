@@ -1,7 +1,8 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Search, Users, Building2, Handshake, UserRound, X, ArrowRight, Loader2 } from 'lucide-react';
+import { ArrowRight, Building2, Handshake, Loader2, Search, UserRound, Users, X } from 'lucide-react';
 import { searchAPI } from '@/lib/api';
 
 interface SearchResult {
@@ -18,17 +19,16 @@ const PRIORITY_COLOR: Record<string, string> = {
 };
 
 export default function GlobalSearch() {
-  const [open, setOpen]   = useState(false);
+  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const inputRef          = useRef<HTMLInputElement>(null);
-  const navigate          = useNavigate();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const navigate = useNavigate();
 
-  // Keyboard shortcut
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
-        setOpen(prev => !prev);
+        setOpen((prev) => !prev);
       }
       if (e.key === 'Escape') setOpen(false);
     };
@@ -36,7 +36,6 @@ export default function GlobalSearch() {
     return () => window.removeEventListener('keydown', handler);
   }, []);
 
-  // Focus input when opened
   useEffect(() => {
     if (open) setTimeout(() => inputRef.current?.focus(), 50);
     else setQuery('');
@@ -44,7 +43,7 @@ export default function GlobalSearch() {
 
   const { data, isLoading } = useQuery<SearchResult>({
     queryKey: ['global-search', query],
-    queryFn: () => searchAPI.global(query).then(r => r.data),
+    queryFn: () => searchAPI.global(query).then((r) => r.data),
     enabled: query.trim().length >= 2,
     staleTime: 10_000,
   });
@@ -58,50 +57,50 @@ export default function GlobalSearch() {
     setOpen(false);
   }, [navigate]);
 
-  if (!open) return (
-    <button
-      onClick={() => setOpen(true)}
-      className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg border border-border text-xs text-muted-foreground hover:border-primary/40 hover:text-foreground transition-all"
-    >
-      <Search className="h-3.5 w-3.5" />
-      <span>Search…</span>
-      <kbd className="ml-1 px-1.5 py-0.5 text-[10px] rounded bg-muted font-mono">⌘K</kbd>
-    </button>
-  );
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="hidden items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs text-muted-foreground transition-all hover:border-primary/40 hover:text-foreground md:flex"
+      >
+        <Search className="h-3.5 w-3.5" />
+        <span>Search...</span>
+        <kbd className="ml-1 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px]">Ctrl K</kbd>
+      </button>
+    );
+  }
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-start justify-center pt-20 px-4">
-      {/* Backdrop */}
+    <div className="fixed inset-0 z-[2200] flex items-start justify-center px-4 pt-20">
       <div
-        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/40"
         onClick={() => setOpen(false)}
       />
 
-      {/* Modal */}
-      <div className="relative w-full max-w-xl bg-card rounded-2xl shadow-xl border border-border overflow-hidden">
-        {/* Input */}
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
-          {isLoading
-            ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground shrink-0" />
-            : <Search className="h-4 w-4 text-muted-foreground shrink-0" />
-          }
+      <div className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-border bg-card shadow-xl">
+        <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+          {isLoading ? (
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />
+          ) : (
+            <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+          )}
           <input
             ref={inputRef}
             value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder="Search leads, properties, deals, contacts…"
-            className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none"
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search leads, properties, deals, contacts..."
+            className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
           />
-          <button onClick={() => setOpen(false)} className="text-muted-foreground hover:text-foreground transition-colors">
+          <button type="button" onClick={() => setOpen(false)} className="text-muted-foreground transition-colors hover:text-foreground">
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Results */}
         <div className="max-h-[440px] overflow-y-auto">
           {query.trim().length < 2 ? (
             <div className="px-4 py-8 text-center">
-              <Search className="h-8 w-8 text-muted-foreground/30 mx-auto mb-2" />
+              <Search className="mx-auto mb-2 h-8 w-8 text-muted-foreground/30" />
               <p className="text-sm text-muted-foreground">Type at least 2 characters to search</p>
             </div>
           ) : !hasResults && !isLoading ? (
@@ -110,10 +109,9 @@ export default function GlobalSearch() {
             </div>
           ) : (
             <div className="py-2">
-              {/* Leads */}
               {data?.leads && data.leads.length > 0 && (
                 <Section title="Leads" icon={Users}>
-                  {data.leads.map(lead => (
+                  {data.leads.map((lead) => (
                     <ResultRow
                       key={lead._id}
                       onClick={() => go(`/admin/leads/${lead._id}`)}
@@ -127,46 +125,43 @@ export default function GlobalSearch() {
                 </Section>
               )}
 
-              {/* Properties */}
               {data?.properties && data.properties.length > 0 && (
                 <Section title="Properties" icon={Building2}>
-                  {data.properties.map(p => (
+                  {data.properties.map((property) => (
                     <ResultRow
-                      key={p._id}
-                      onClick={() => go(`/admin/properties`)}
-                      primary={p.title}
-                      secondary={p.location}
-                      meta={p.status}
+                      key={property._id}
+                      onClick={() => go('/admin/properties')}
+                      primary={property.title}
+                      secondary={property.location}
+                      meta={property.status}
                     />
                   ))}
                 </Section>
               )}
 
-              {/* Deals */}
               {data?.deals && data.deals.length > 0 && (
                 <Section title="Deals" icon={Handshake}>
-                  {data.deals.map(d => (
+                  {data.deals.map((deal) => (
                     <ResultRow
-                      key={d._id}
+                      key={deal._id}
                       onClick={() => go('/admin/deals')}
-                      primary={d.dealName}
-                      secondary={`₹${(d.dealValue / 100000).toFixed(1)}L`}
-                      meta={d.dealStage}
+                      primary={deal.dealName}
+                      secondary={`Rs ${(deal.dealValue / 100000).toFixed(1)}L`}
+                      meta={deal.dealStage}
                     />
                   ))}
                 </Section>
               )}
 
-              {/* Contacts */}
               {data?.contacts && data.contacts.length > 0 && (
                 <Section title="Contacts" icon={UserRound}>
-                  {data.contacts.map(c => (
+                  {data.contacts.map((contact) => (
                     <ResultRow
-                      key={c._id}
+                      key={contact._id}
                       onClick={() => go('/admin/contacts')}
-                      primary={`${c.firstName} ${c.lastName}`}
-                      secondary={c.email}
-                      meta={c.phone}
+                      primary={`${contact.firstName} ${contact.lastName}`}
+                      secondary={contact.email}
+                      meta={contact.phone}
                     />
                   ))}
                 </Section>
@@ -175,29 +170,43 @@ export default function GlobalSearch() {
           )}
         </div>
 
-        {/* Footer hint */}
-        <div className="px-4 py-2 border-t border-border flex items-center justify-between text-[10px] text-muted-foreground">
-          <span>Press <kbd className="px-1 py-0.5 rounded bg-muted font-mono">↵</kbd> to navigate</span>
-          <span>Press <kbd className="px-1 py-0.5 rounded bg-muted font-mono">Esc</kbd> to close</span>
+        <div className="flex items-center justify-between border-t border-border px-4 py-2 text-[10px] text-muted-foreground">
+          <span>Open a result to navigate</span>
+          <span>Press <kbd className="rounded bg-muted px-1 py-0.5 font-mono">Esc</kbd> to close</span>
         </div>
       </div>
     </div>
   );
 }
 
-function Section({ title, icon: Icon, children }: { title: string; icon: any; children: React.ReactNode }) {
+function Section({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string;
+  icon: ComponentType<{ className?: string }>;
+  children: ReactNode;
+}) {
   return (
     <div className="mb-1">
       <div className="flex items-center gap-2 px-4 py-1.5">
         <Icon className="h-3 w-3 text-muted-foreground" />
-        <span className="text-[10px] uppercase tracking-widest font-semibold text-muted-foreground">{title}</span>
+        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{title}</span>
       </div>
       {children}
     </div>
   );
 }
 
-function ResultRow({ onClick, primary, secondary, meta, badge, badgeClass }: {
+function ResultRow({
+  onClick,
+  primary,
+  secondary,
+  meta,
+  badge,
+  badgeClass,
+}: {
   onClick: () => void;
   primary: string;
   secondary?: string;
@@ -207,17 +216,18 @@ function ResultRow({ onClick, primary, secondary, meta, badge, badgeClass }: {
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
-      className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-muted/60 transition-colors text-left group"
+      className="group flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-muted/60"
     >
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-foreground truncate">{primary}</p>
-        {secondary && <p className="text-xs text-muted-foreground truncate">{secondary}</p>}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-foreground">{primary}</p>
+        {secondary && <p className="truncate text-xs text-muted-foreground">{secondary}</p>}
       </div>
-      <div className="flex items-center gap-2 shrink-0">
-        {badge && <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${badgeClass}`}>{badge}</span>}
-        {meta && <span className="text-[10px] text-muted-foreground hidden sm:block">{meta}</span>}
-        <ArrowRight className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+      <div className="flex shrink-0 items-center gap-2">
+        {badge && <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${badgeClass}`}>{badge}</span>}
+        {meta && <span className="hidden text-[10px] text-muted-foreground sm:block">{meta}</span>}
+        <ArrowRight className="h-3 w-3 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
       </div>
     </button>
   );

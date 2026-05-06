@@ -5,25 +5,33 @@ import {
   ArrowLeft, Phone, Mail, MapPin, Calendar, User, Building2,
   TrendingUp, Clock, Flame, PhoneCall, FileText, Handshake,
   ChevronRight, Loader2, AlertCircle, CheckCircle, XCircle,
+  MoreVertical, Share2, Shield, CalendarDays, Wallet, Activity,
+  ShieldCheck, UserCircle, History, MessageSquare, ArrowUpRight
 } from 'lucide-react';
 import { leadAPI, employeeAPI } from '@/lib/api';
 import { useToast } from '@/components/ui/use-toast';
 import SlideDrawer from '@/components/SlideDrawer';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const STAGE_ORDER = [
   'Initial Interest', 'Contacted', 'Site Visit Scheduled',
   'Site Visit Completed', 'Negotiation', 'Deal Created', 'Closed',
 ];
 
-const PRIORITY_STYLE: Record<string, string> = {
-  Hot: 'bg-red-100 text-red-700 border-red-200',
-  Warm: 'bg-amber-100 text-amber-700 border-amber-200',
-  Cold: 'bg-blue-100 text-blue-700 border-blue-200',
+const PRIORITY_THEMES: Record<string, { bg: string; text: string; dot: string }> = {
+  Hot:  { bg: 'bg-red-50', text: 'text-red-600', dot: 'bg-red-500' },
+  Warm: { bg: 'bg-amber-50', text: 'text-amber-600', dot: 'bg-amber-500' },
+  Cold: { bg: 'bg-blue-50', text: 'text-blue-600', dot: 'bg-blue-500' },
 };
 
-const ACTIVITY_ICON: Record<string, any> = {
-  call: PhoneCall, note: FileText, stage_change: ChevronRight,
-  deal_created: Handshake, assignment: User, visit: MapPin, status_change: CheckCircle,
+const ACTIVITY_THEMES: Record<string, { icon: any; bg: string; text: string }> = {
+  call:          { icon: PhoneCall, bg: 'bg-blue-50', text: 'text-blue-600' },
+  note:          { icon: MessageSquare, bg: 'bg-amber-50', text: 'text-amber-600' },
+  stage_change:  { icon: ChevronRight, bg: 'bg-purple-50', text: 'text-purple-600' },
+  deal_created:  { icon: Handshake, bg: 'bg-[#111111]/5', text: 'text-[#111111]' },
+  assignment:    { icon: User, bg: 'bg-indigo-50', text: 'text-indigo-600' },
+  visit:         { icon: MapPin, bg: 'bg-rose-50', text: 'text-rose-600' },
+  status_change: { icon: CheckCircle, bg: 'bg-emerald-50', text: 'text-emerald-600' },
 };
 
 function fmt(date: string) {
@@ -45,12 +53,18 @@ export default function AdminLeadDetail() {
 
   const { data: lead, isLoading, error } = useQuery({
     queryKey: ['lead', id],
-    queryFn: () => leadAPI.getById(id!).then(r => r.data?.data ?? r.data),
+    queryFn: async () => {
+        const res = await leadAPI.getById(id!);
+        return res.data?.data ?? res.data;
+    },
   });
 
   const { data: empData } = useQuery({
     queryKey: ['employees'],
-    queryFn: () => employeeAPI.getAll().then(r => r.data?.data ?? r.data),
+    queryFn: async () => {
+        const res = await employeeAPI.getAll();
+        return res.data?.data ?? res.data;
+    },
   });
   const employees = Array.isArray(empData) ? empData : (empData?.employees ?? []);
 
@@ -58,7 +72,7 @@ export default function AdminLeadDetail() {
 
   const stageMutation = useMutation({
     mutationFn: (stage: string) => leadAPI.updateStage(id!, stage),
-    onSuccess: () => { invalidate(); toast({ title: 'Stage updated' }); },
+    onSuccess: () => { invalidate(); toast({ title: 'Success', description: 'Pipeline stage updated successfully.' }); },
     onError: () => toast({ title: 'Error', variant: 'destructive', description: 'Failed to update stage' }),
   });
 
@@ -66,38 +80,46 @@ export default function AdminLeadDetail() {
     mutationFn: (data: any) => leadAPI.addCallLog(id!, data),
     onSuccess: () => {
       invalidate(); setCallDrawer(false); setCallForm({ outcome: 'Follow Up', notes: '', nextFollowUpDate: '', duration: '' });
-      toast({ title: 'Call logged successfully' });
+      toast({ title: 'Success', description: 'Interaction session logged successfully.' });
     },
     onError: (e: any) => toast({ title: 'Error', variant: 'destructive', description: e.response?.data?.message ?? 'Failed to log call' }),
   });
 
   const noteMutation = useMutation({
     mutationFn: (notes: string) => leadAPI.addNote(id!, notes),
-    onSuccess: () => { invalidate(); setNoteDrawer(false); setNoteText(''); toast({ title: 'Note added' }); },
+    onSuccess: () => { invalidate(); setNoteDrawer(false); setNoteText(''); toast({ title: 'Success', description: 'Internal observation recorded.' }); },
     onError: () => toast({ title: 'Error', variant: 'destructive', description: 'Failed to add note' }),
   });
 
   const convertMutation = useMutation({
     mutationFn: (data: any) => leadAPI.convertToDeal(id!, data),
-    onSuccess: () => { invalidate(); setConvertDrawer(false); toast({ title: '🎉 Deal created!', description: 'Lead converted to deal successfully.' }); navigate('/admin/deals'); },
+    onSuccess: () => { invalidate(); setConvertDrawer(false); toast({ title: 'Success', description: 'Lead successfully transitioned to Active Deal.' }); navigate('/admin/deals'); },
     onError: (e: any) => toast({ title: 'Error', variant: 'destructive', description: e.response?.data?.message ?? 'Conversion failed' }),
   });
 
   const lostMutation = useMutation({
     mutationFn: () => leadAPI.markAsLost(id!, 'Marked as lost by admin'),
-    onSuccess: () => { invalidate(); toast({ title: 'Marked as lost' }); },
+    onSuccess: () => { invalidate(); toast({ title: 'Success', description: 'Lead marked as inactive.' }); },
   });
 
   if (isLoading) return (
-    <div className="flex h-64 items-center justify-center">
-      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+    <div className="flex h-[60vh] items-center justify-center">
+      <div className="flex flex-col items-center gap-6">
+        <Loader2 className="h-10 w-10 animate-spin text-[#111111]" />
+        <p className="text-[10px] font-bold text-[#9ca3af] uppercase tracking-[0.3em]">Synchronizing Intelligence...</p>
+      </div>
     </div>
   );
 
   if (error || !lead) return (
-    <div className="flex h-64 flex-col items-center justify-center gap-2 text-destructive">
-      <AlertCircle className="h-6 w-6" />
-      <p>Lead not found or access denied.</p>
+    <div className="flex h-[60vh] flex-col items-center justify-center gap-6 text-center px-6">
+      <div className="w-16 h-16 rounded-[24px] bg-[#f9fafb] border border-[#f3f4f6] flex items-center justify-center">
+        <AlertCircle className="h-8 w-8 text-red-500/40" />
+      </div>
+      <p className="text-[11px] text-[#9ca3af] font-bold uppercase tracking-[0.4em]">Protocol Not Found</p>
+      <button onClick={() => navigate('/admin/leads')} className="h-12 px-8 rounded-full bg-[#111111] text-white text-[10px] font-bold uppercase tracking-widest hover:bg-[#2d2d2d] transition-all">
+        Return to Registry
+      </button>
     </div>
   );
 
@@ -107,86 +129,102 @@ export default function AdminLeadDetail() {
   );
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Back + Header */}
-      <div>
-        <button
-          onClick={() => navigate('/admin/leads')}
-          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-4"
-        >
-          <ArrowLeft className="h-4 w-4" /> Back to Leads
-        </button>
-
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center">
-              <User className="h-6 w-6 text-primary" />
+    <div className="space-y-10 pb-20">
+      
+      {/* Header */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-10 pt-4">
+        <div className="space-y-8">
+          <button
+            onClick={() => navigate('/admin/leads')}
+            className="group flex items-center gap-4 text-[#9ca3af] hover:text-[#111111] transition-all duration-500"
+          >
+            <div className="w-12 h-12 rounded-full bg-[#f9fafb] border border-[#f3f4f6] flex items-center justify-center group-hover:bg-[#111111] group-hover:text-white transition-all duration-500">
+              <ArrowLeft size={18} />
             </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl font-bold text-foreground">{lead.leadName}</h1>
-                <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${PRIORITY_STYLE[lead.priority] ?? ''}`}>
-                  {lead.priority === 'Hot' && '🔥 '}{lead.priority}
-                </span>
+            <span className="text-[10px] tracking-[0.2em] uppercase font-bold">Back to Pipeline</span>
+          </button>
+
+          <div className="flex flex-col md:flex-row md:items-center gap-8">
+            <div className="relative group">
+              <div className="w-28 h-28 rounded-[40px] bg-[#f9fafb] text-[#111111] flex items-center justify-center text-4xl font-bold border border-[#f3f4f6] shadow-sm group-hover:scale-105 transition-all duration-700 font-display">
+                {lead.leadName.charAt(0)}
+              </div>
+              <div className="absolute -bottom-1 -right-1 w-10 h-10 rounded-2xl bg-[#111111] text-white flex items-center justify-center border-4 border-white shadow-lg">
+                <Shield size={18} />
+              </div>
+            </div>
+            
+            <div className="space-y-4">
+              <div className="flex items-center gap-4 flex-wrap">
+                <h1 className="text-4xl md:text-5xl font-bold text-[#111111] tracking-tight">{lead.leadName}</h1>
+                <div className={`h-8 px-4 rounded-full flex items-center justify-center gap-2 border ${PRIORITY_THEMES[lead.priority]?.bg} ${PRIORITY_THEMES[lead.priority]?.text} border-current/10 shadow-sm`}>
+                    <div className={`w-1.5 h-1.5 rounded-full ${PRIORITY_THEMES[lead.priority]?.dot}`} />
+                    <span className="text-[9px] font-bold uppercase tracking-widest">{lead.priority} PROTOCOL</span>
+                </div>
                 {lead.leadStatus === 'Converted' && (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200">✓ Converted</span>
-                )}
-                {lead.leadStatus === 'Lost' && (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-200">✗ Lost</span>
+                  <div className="h-8 px-4 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 shadow-sm text-[9px] font-bold uppercase tracking-widest">Converted</div>
                 )}
               </div>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                {lead.leadEmail} · {lead.leadPhone}
-              </p>
+              <div className="flex flex-wrap gap-6 text-[#6b7280]">
+                  <div className="flex items-center gap-2">
+                      <Mail size={14} className="text-[#9ca3af]" />
+                      <span className="text-xs font-semibold">{lead.leadEmail}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                      <Phone size={14} className="text-[#9ca3af]" />
+                      <span className="text-xs font-semibold">{lead.leadPhone}</span>
+                  </div>
+              </div>
             </div>
           </div>
+        </div>
 
-          {/* Quick Actions */}
-          {lead.outcome === 'Pending' && (
-            <div className="flex flex-wrap gap-2">
-              <button onClick={() => setCallDrawer(true)} className="crm-btn-secondary flex items-center gap-1.5 text-xs px-3 py-2">
-                <PhoneCall className="h-3.5 w-3.5" /> Log Call
-              </button>
-              <button onClick={() => setNoteDrawer(true)} className="crm-btn-secondary flex items-center gap-1.5 text-xs px-3 py-2">
-                <FileText className="h-3.5 w-3.5" /> Add Note
-              </button>
-              {!lead.dealId && (
-                <button onClick={() => { setDealForm({ dealName: `Deal — ${lead.leadName}`, dealValue: lead.budget?.toString() ?? '', commissionPercent: '2' }); setConvertDrawer(true); }}
-                  className="crm-btn flex items-center gap-1.5 text-xs px-3 py-2">
-                  <Handshake className="h-3.5 w-3.5" /> Convert to Deal
-                </button>
-              )}
-              {lead.outcome !== 'Lost' && (
-                <button onClick={() => lostMutation.mutate()} className="crm-btn-secondary flex items-center gap-1.5 text-xs px-3 py-2 hover:!text-red-500">
-                  <XCircle className="h-3.5 w-3.5" /> Mark Lost
-                </button>
-              )}
-            </div>
+        <div className="flex flex-wrap gap-4">
+          <button onClick={() => setCallDrawer(true)} className="h-14 px-8 rounded-full bg-white border border-[#f3f4f6] text-[#111111] text-[11px] font-bold uppercase tracking-widest hover:bg-[#f9fafb] transition-all flex items-center gap-3 shadow-sm">
+            <PhoneCall size={16} /> Log Session
+          </button>
+          <button onClick={() => setNoteDrawer(true)} className="h-14 px-8 rounded-full bg-white border border-[#f3f4f6] text-[#111111] text-[11px] font-bold uppercase tracking-widest hover:bg-[#f9fafb] transition-all flex items-center gap-3 shadow-sm">
+            <FileText size={16} /> Observation
+          </button>
+          {!lead.dealId && lead.leadStatus !== 'Lost' && (
+            <button 
+              onClick={() => { setDealForm({ dealName: `DEAL — ${lead.leadName.toUpperCase()}`, dealValue: lead.budget?.toString() ?? '', commissionPercent: '2' }); setConvertDrawer(true); }}
+              className="h-14 px-10 bg-[#111111] text-white rounded-full text-[11px] tracking-widest font-bold shadow-lg shadow-black/10 hover:bg-[#2d2d2d] transition-all flex items-center gap-3"
+            >
+              <Handshake size={16} /> Evolve to Deal
+            </button>
+          )}
+          {lead.leadStatus !== 'Lost' && lead.leadStatus !== 'Converted' && (
+            <button onClick={() => lostMutation.mutate()} className="w-14 h-14 rounded-full bg-red-50 text-red-500 border border-red-100 flex items-center justify-center hover:bg-red-500 hover:text-white transition-all shadow-sm">
+              <XCircle size={20} />
+            </button>
           )}
         </div>
       </div>
 
       {/* Stage Pipeline */}
-      <div className="card p-4 md:p-5">
-        <p className="text-xs uppercase tracking-widest text-muted-foreground font-semibold mb-4">Pipeline Stage</p>
-        <div className="flex items-center gap-0 overflow-x-auto pb-1">
+      <div className="bg-white p-6 rounded-[40px] border border-[#f3f4f6] shadow-sm overflow-hidden">
+        <div className="flex items-center gap-3 overflow-x-auto no-scrollbar py-2 px-4">
           {STAGE_ORDER.map((stage, i) => {
             const done = i < currentStageIdx;
             const active = i === currentStageIdx;
             return (
-              <div key={stage} className="flex items-center min-w-0">
+              <div key={stage} className="flex items-center shrink-0">
                 <button
-                  onClick={() => lead.outcome === 'Pending' && stageMutation.mutate(stage)}
-                  disabled={lead.outcome !== 'Pending' || stageMutation.isPending}
-                  className={`text-[10px] sm:text-xs px-2 sm:px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition-all
-                    ${active ? 'bg-primary text-white shadow-sm' : done ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted'}
-                    ${lead.outcome === 'Pending' ? 'cursor-pointer' : 'cursor-default'}
+                  onClick={() => lead.leadStatus === 'Pending' && stageMutation.mutate(stage)}
+                  disabled={lead.leadStatus !== 'Pending' || stageMutation.isPending}
+                  className={`h-11 px-8 rounded-full text-[10px] tracking-widest uppercase transition-all duration-500 font-bold border whitespace-nowrap
+                    ${active 
+                      ? 'bg-[#111111] text-white border-[#111111] shadow-lg shadow-black/10 scale-105' 
+                      : done 
+                        ? 'text-[#111111] border-[#111111]/10 bg-[#111111]/5' 
+                        : 'text-[#9ca3af] border-[#f3f4f6] hover:bg-[#f9fafb] hover:text-[#111111]'}
                   `}
                 >
                   {done && '✓ '}{stage}
                 </button>
                 {i < STAGE_ORDER.length - 1 && (
-                  <ChevronRight className={`h-3 w-3 shrink-0 mx-0.5 ${i < currentStageIdx ? 'text-primary' : 'text-border'}`} />
+                  <div className={`mx-4 w-10 h-px ${i < currentStageIdx ? 'bg-[#111111]/20' : 'bg-[#f3f4f6]'}`} />
                 )}
               </div>
             );
@@ -194,227 +232,255 @@ export default function AdminLeadDetail() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left: Info + Activity */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Activity Timeline */}
-          <div className="card p-5">
-            <h3 className="font-semibold text-foreground mb-5 text-sm">Activity Timeline</h3>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+        
+        {/* Activity Timeline */}
+        <div className="lg:col-span-8 space-y-10">
+          <div className="bg-white p-12 rounded-[48px] border border-[#f3f4f6] shadow-sm min-h-[600px] relative overflow-hidden">
+            <div className="flex items-center justify-between mb-16">
+              <div>
+                <h3 className="text-2xl font-bold text-[#111111] tracking-tight leading-tight">Interaction Stream</h3>
+                <p className="text-[10px] text-[#9ca3af] font-bold tracking-widest uppercase mt-1">Registry of historical protocol engagements</p>
+              </div>
+              <div className="w-14 h-14 rounded-2xl bg-[#f9fafb] border border-[#f3f4f6] flex items-center justify-center text-[#111111]">
+                <History size={24} />
+              </div>
+            </div>
+
             {activity.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-8">No activity yet. Log a call to get started.</p>
+              <div className="flex flex-col items-center justify-center py-32 gap-6">
+                <Clock size={64} strokeWidth={1} className="text-[#f3f4f6]" />
+                <p className="text-[11px] tracking-widest font-bold uppercase text-[#9ca3af]">No historical data points</p>
+              </div>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-12 relative before:absolute before:left-[27px] before:top-4 before:bottom-0 before:w-px before:bg-[#f3f4f6]">
                 {activity.map((entry: any, i: number) => {
-                  const Icon = ACTIVITY_ICON[entry.type] ?? Clock;
+                  const theme = ACTIVITY_THEMES[entry.type] || { icon: Clock, bg: 'bg-[#f9fafb]', text: 'text-[#9ca3af]' };
+                  const Icon = theme.icon;
                   return (
-                    <div key={i} className="flex gap-3">
-                      <div className="flex flex-col items-center">
-                        <div className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0
-                          ${entry.type === 'call' ? 'bg-blue-100 text-blue-600' :
-                            entry.type === 'deal_created' ? 'bg-emerald-100 text-emerald-600' :
-                            entry.type === 'note' ? 'bg-amber-100 text-amber-600' :
-                            'bg-muted text-muted-foreground'}`}>
-                          <Icon className="h-3.5 w-3.5" />
+                    <motion.div 
+                      key={i} 
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.1 + (i * 0.05) }}
+                      className="flex gap-10 group relative"
+                    >
+                      <div className={`relative z-10 w-14 h-14 rounded-2xl border border-[#f3f4f6] shadow-sm flex items-center justify-center shrink-0 ${theme.bg} ${theme.text} group-hover:scale-110 transition-all duration-500`}>
+                        <Icon size={20} />
+                      </div>
+                      <div className="flex-1 space-y-3">
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                          <p className="text-[13px] font-bold text-[#111111] leading-relaxed max-w-2xl">{entry.description}</p>
+                          <span className="text-[9px] text-[#9ca3af] uppercase tracking-widest font-bold shrink-0">{fmt(entry.createdAt)}</span>
                         </div>
-                        {i < activity.length - 1 && <div className="w-px flex-1 bg-border/60 mt-1 min-h-4" />}
+                        <div className="flex items-center gap-6">
+                          {entry.createdByName && (
+                            <div className="flex items-center gap-2">
+                              <UserCircle size={14} className="text-[#9ca3af]" />
+                              <span className="text-[9px] text-[#9ca3af] uppercase tracking-widest font-bold">{entry.createdByName}</span>
+                            </div>
+                          )}
+                          {entry.metadata?.nextFollowUpDate && (
+                            <div className="flex items-center gap-3 px-4 py-1.5 rounded-full bg-[#111111]/5 border border-[#111111]/10">
+                              <CalendarDays size={12} className="text-[#111111]" />
+                              <span className="text-[9px] text-[#111111] font-bold tracking-widest uppercase">Follow-Up: {new Date(entry.metadata.nextFollowUpDate).toLocaleDateString('en-GB')}</span>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex-1 pb-4">
-                        <p className="text-sm text-foreground">{entry.description}</p>
-                        <p className="text-[11px] text-muted-foreground mt-1">
-                          {entry.createdByName && <span className="font-medium">{entry.createdByName} · </span>}
-                          {fmt(entry.createdAt)}
-                        </p>
-                        {entry.metadata?.nextFollowUpDate && (
-                          <p className="text-[11px] text-primary mt-1">
-                            📅 Follow-up: {new Date(entry.metadata.nextFollowUpDate).toLocaleDateString('en-IN')}
-                          </p>
-                        )}
-                      </div>
-                    </div>
+                    </motion.div>
                   );
                 })}
               </div>
             )}
           </div>
+        </div>
 
-          {/* Call Logs */}
-          {lead.callLogs?.length > 0 && (
-            <div className="card p-5">
-              <h3 className="font-semibold text-foreground mb-4 text-sm">Call History ({lead.callLogs.length})</h3>
-              <div className="space-y-3">
-                {[...lead.callLogs].reverse().map((log: any, i: number) => (
-                  <div key={i} className="p-3 rounded-lg bg-muted/40 border border-border/50">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className={`text-xs font-semibold px-2 py-0.5 rounded ${
-                        log.outcome === 'Interested' ? 'bg-emerald-100 text-emerald-700' :
-                        log.outcome === 'Not Interested' ? 'bg-red-100 text-red-700' :
-                        'bg-amber-100 text-amber-700'
-                      }`}>{log.outcome}</span>
-                      <span className="text-[10px] text-muted-foreground">{fmt(log.createdAt)}</span>
-                    </div>
-                    {log.notes && <p className="text-sm text-muted-foreground">{log.notes}</p>}
-                    {log.nextFollowUpDate && (
-                      <p className="text-xs text-primary mt-1">
-                        📅 Follow-up: {new Date(log.nextFollowUpDate).toLocaleDateString('en-IN')}
-                      </p>
-                    )}
+        {/* Info Sidebar */}
+        <div className="lg:col-span-4 space-y-8">
+            {/* Meta Stats */}
+            <div className="bg-white p-10 rounded-[40px] border border-[#f3f4f6] shadow-sm space-y-10">
+              <div className="space-y-4">
+                <h4 className="text-[11px] tracking-widest text-[#9ca3af] uppercase font-bold">Protocol Parameters</h4>
+                <div className="h-0.5 bg-[#111111]/10 w-full rounded-full" />
+              </div>
+              
+              <div className="space-y-8">
+                {[
+                  { label: 'Origin Source', value: lead.leadSource },
+                  { label: 'Engagement Score', value: lead.leadScore || 'N/A' },
+                  { label: 'Asset Budget', value: lead.budget ? `₹${(lead.budget / 100000).toFixed(1)}L` : 'UNCERTAIN' },
+                  { label: 'Intensity Cycle', value: lead.timeline || 'UNDEFINED' },
+                  { label: 'Registry UUID', value: lead._id.slice(-8).toUpperCase() },
+                ].map((item) => (
+                  <div key={item.label} className="flex justify-between items-center group">
+                    <span className="text-[10px] text-[#9ca3af] uppercase tracking-widest font-bold">{item.label}</span>
+                    <span className="text-[11px] font-bold text-[#111111] group-hover:text-[#9ca3af] transition-colors">{item.value.toString().toUpperCase()}</span>
                   </div>
                 ))}
               </div>
             </div>
-          )}
-        </div>
 
-        {/* Right: Details */}
-        <div className="space-y-5">
-          {/* Contact Info */}
-          <div className="card p-5 space-y-3">
-            <h4 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Contact</h4>
-            <InfoRow icon={Mail} label={lead.leadEmail} />
-            <InfoRow icon={Phone} label={lead.leadPhone} />
-            {lead.assignedTo?.name && <InfoRow icon={User} label={`Agent: ${lead.assignedTo.name}`} />}
-          </div>
+            {/* Asset Link */}
+            {lead.propertyId && (
+              <div 
+                onClick={() => navigate(`/admin/properties`)}
+                className="bg-white p-10 rounded-[40px] border border-[#f3f4f6] shadow-sm space-y-8 group hover:shadow-2xl transition-all duration-700 cursor-pointer relative overflow-hidden"
+              >
+                <div className="absolute top-0 right-0 w-32 h-32 bg-[#f9fafb] -mr-16 -mt-16 rounded-full pointer-events-none group-hover:scale-110 transition-transform duration-700" />
+                
+                <div className="relative z-10">
+                    <div className="flex items-start justify-between mb-6">
+                        <div className="space-y-3">
+                            <h4 className="text-[10px] tracking-widest text-[#9ca3af] uppercase font-bold">Interest Objective</h4>
+                            <p className="text-xl font-bold text-[#111111] leading-tight group-hover:text-[#9ca3af] transition-colors">{lead.propertyId.title}</p>
+                        </div>
+                        <div className="w-12 h-12 rounded-2xl bg-[#f9fafb] border border-[#f3f4f6] text-[#111111] flex items-center justify-center">
+                            <Building2 size={20} />
+                        </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-3 text-[#9ca3af] mb-8">
+                        <MapPin size={14} />
+                        <span className="text-[11px] font-bold tracking-widest uppercase truncate">{lead.propertyId.location}</span>
+                    </div>
 
-          {/* Property */}
-          {lead.propertyId && (
-            <div className="card p-5 space-y-3">
-              <h4 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Property</h4>
-              <InfoRow icon={Building2} label={lead.propertyId.title} />
-              {lead.propertyId.location && <InfoRow icon={MapPin} label={lead.propertyId.location} />}
-              {lead.propertyId.price && (
-                <InfoRow icon={TrendingUp} label={`₹${(lead.propertyId.price / 100000).toFixed(1)}L`} />
-              )}
-            </div>
-          )}
-
-          {/* Lead Details */}
-          <div className="card p-5 space-y-3">
-            <h4 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Lead Details</h4>
-            <Row label="Source" value={lead.leadSource} />
-            <Row label="Score" value={lead.leadScore ?? '—'} />
-            <Row label="Budget" value={lead.budget ? `₹${(lead.budget / 100000).toFixed(1)}L` : '—'} />
-            <Row label="Timeline" value={lead.timeline ?? '—'} />
-            {lead.nextFollowUpDate && (
-              <Row label="Next Follow-up" value={new Date(lead.nextFollowUpDate).toLocaleDateString('en-IN')} highlight />
-            )}
-            <Row label="Created" value={new Date(lead.createdAt).toLocaleDateString('en-IN')} />
-          </div>
-
-          {/* Linked Deal */}
-          {lead.dealId && (
-            <div className="card p-5 bg-emerald-50/50 border-emerald-200/60">
-              <div className="flex items-center gap-2 mb-2">
-                <CheckCircle className="h-4 w-4 text-emerald-600" />
-                <h4 className="text-xs font-semibold uppercase tracking-widest text-emerald-700">Converted to Deal</h4>
+                    <div className="flex items-center justify-between pt-6 border-t border-[#f3f4f6]">
+                        <span className="text-2xl font-bold text-[#111111]">₹{(lead.propertyId.price / 100000).toFixed(1)}L</span>
+                        <div className="w-10 h-10 rounded-full bg-[#111111] text-white flex items-center justify-center shadow-lg shadow-black/10 group-hover:translate-x-2 transition-transform">
+                            <ArrowUpRight size={18} />
+                        </div>
+                    </div>
+                </div>
               </div>
-              <p className="text-sm font-medium text-foreground">{lead.dealId.dealName}</p>
-              {lead.dealId.dealValue && (
-                <p className="text-xs text-muted-foreground mt-1">₹{(lead.dealId.dealValue / 100000).toFixed(1)}L</p>
-              )}
+            )}
+
+            {/* Handlers */}
+            <div className="bg-[#111111] p-10 rounded-[40px] shadow-2xl flex items-center gap-6 text-white relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 blur-3xl pointer-events-none" />
+                <div className="w-16 h-16 rounded-2xl bg-white/10 border border-white/10 flex items-center justify-center shrink-0">
+                    <ShieldCheck size={28} className="text-white" />
+                </div>
+                <div className="space-y-1">
+                    <h4 className="text-[10px] tracking-widest text-white/40 uppercase font-bold">Protocol Lead</h4>
+                    <p className="text-sm font-bold tracking-tight uppercase">{lead.assignedTo?.name || 'CENTRAL INTELLIGENCE'}</p>
+                </div>
             </div>
-          )}
+
+            {/* Deal Status */}
+            {lead.dealId && (
+              <motion.div 
+                initial={{ scale: 0.95, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                className="bg-emerald-50 p-10 rounded-[40px] border border-emerald-100 space-y-8"
+              >
+                <div className="flex items-center gap-4 text-emerald-600">
+                  <CheckCircle size={24} />
+                  <h4 className="text-[11px] tracking-[0.3em] font-bold uppercase">Converted Asset</h4>
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-[#111111] leading-tight mb-2">{lead.dealId.dealName}</p>
+                  <p className="text-[10px] text-emerald-600 font-bold uppercase tracking-widest">₹{(lead.dealId.dealValue / 100000).toFixed(1)}L FISCAL SETTLEMENT</p>
+                </div>
+                <button 
+                  onClick={() => navigate(`/admin/deals`)}
+                  className="w-full h-14 bg-[#111111] text-white rounded-full text-[11px] tracking-widest font-bold shadow-lg shadow-black/10 hover:bg-[#2d2d2d] transition-all"
+                >
+                  VIEW DEAL ARCHIVE
+                </button>
+              </motion.div>
+            )}
         </div>
       </div>
 
-      {/* ── Drawers ─────────────────────────────────────────── */}
-      {/* Log Call Drawer */}
-      <SlideDrawer isOpen={callDrawer} onClose={() => setCallDrawer(false)} title="Log Call">
-        <div className="space-y-4 p-5">
-          <div>
-            <label className="label">Outcome *</label>
-            <select className="input-field" value={callForm.outcome} onChange={e => setCallForm(p => ({ ...p, outcome: e.target.value }))}>
+      {/* Drawers */}
+      <SlideDrawer open={callDrawer} onClose={() => setCallDrawer(false)} title="Registry Session" subtitle="Log communication intelligence">
+        <form onSubmit={e => { e.preventDefault(); callMutation.mutate({ ...callForm, duration: callForm.duration ? Number(callForm.duration) : undefined }); }} className="space-y-8">
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold text-[#9ca3af] uppercase tracking-widest ml-1">Session Outcome</label>
+            <select className="w-full h-14 px-6 rounded-2xl bg-[#f9fafb] border border-transparent focus:bg-white focus:border-[#111111] outline-none text-sm font-medium transition-all" value={callForm.outcome} onChange={e => setCallForm(p => ({ ...p, outcome: e.target.value }))}>
               {['Interested', 'Not Interested', 'Follow Up', 'No Answer', 'Call Back Later'].map(o => (
-                <option key={o}>{o}</option>
+                <option key={o}>{o.toUpperCase()}</option>
               ))}
             </select>
           </div>
-          <div>
-            <label className="label">Call Notes</label>
-            <textarea className="input-field h-24 resize-none" placeholder="What was discussed..." value={callForm.notes} onChange={e => setCallForm(p => ({ ...p, notes: e.target.value }))} />
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold text-[#9ca3af] uppercase tracking-widest ml-1">Session Summary</label>
+            <textarea className="w-full h-32 p-6 rounded-2xl bg-[#f9fafb] border border-transparent focus:bg-white focus:border-[#111111] outline-none text-sm font-medium transition-all resize-none" placeholder="LOG KEY PARAMETERS..." value={callForm.notes} onChange={e => setCallForm(p => ({ ...p, notes: e.target.value }))} />
           </div>
-          <div>
-            <label className="label">Next Follow-up Date</label>
-            <input type="date" className="input-field" value={callForm.nextFollowUpDate} onChange={e => setCallForm(p => ({ ...p, nextFollowUpDate: e.target.value }))} />
+          <div className="grid grid-cols-2 gap-6">
+            <div className="space-y-2">
+              <label className="text-[10px] font-bold text-[#9ca3af] uppercase tracking-widest ml-1">Follow-up Cycle</label>
+              <input type="date" className="w-full h-14 px-6 rounded-2xl bg-[#f9fafb] border border-transparent focus:bg-white focus:border-[#111111] outline-none text-sm font-medium transition-all" value={callForm.nextFollowUpDate} onChange={e => setCallForm(p => ({ ...p, nextFollowUpDate: e.target.value }))} />
+            </div>
+            <div className="space-y-2">
+              <label className="text-[10px] font-bold text-[#9ca3af] uppercase tracking-widest ml-1">Duration (Min)</label>
+              <input type="number" className="w-full h-14 px-6 rounded-2xl bg-[#f9fafb] border border-transparent focus:bg-white focus:border-[#111111] outline-none text-sm font-medium transition-all" placeholder="E.G. 15" value={callForm.duration} onChange={e => setCallForm(p => ({ ...p, duration: e.target.value }))} />
+            </div>
           </div>
-          <div>
-            <label className="label">Duration (minutes)</label>
-            <input type="number" className="input-field" placeholder="e.g. 15" value={callForm.duration} onChange={e => setCallForm(p => ({ ...p, duration: e.target.value }))} />
+          <div className="pt-10 flex gap-4 border-t border-[#f3f4f6]">
+            <button type="button" onClick={() => setCallDrawer(false)} className="flex-1 h-14 rounded-full bg-[#f9fafb] text-[#111111] text-[11px] font-bold uppercase tracking-widest">Cancel</button>
+            <button type="submit" disabled={callMutation.isPending} className="flex-[2] h-14 rounded-full bg-[#111111] text-white text-[11px] font-bold uppercase tracking-widest shadow-lg shadow-black/10 flex items-center justify-center gap-3">
+              {callMutation.isPending ? <Loader2 className="animate-spin" /> : <PhoneCall size={16} />} Commit Session
+            </button>
           </div>
-          <button
-            onClick={() => callMutation.mutate({ ...callForm, duration: callForm.duration ? Number(callForm.duration) : undefined })}
-            disabled={callMutation.isPending}
-            className="crm-btn w-full flex items-center justify-center gap-2"
-          >
-            {callMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <PhoneCall className="h-4 w-4" />}
-            Save Call Log
-          </button>
+        </form>
+      </SlideDrawer>
+
+      <SlideDrawer open={noteDrawer} onClose={() => setNoteDrawer(false)} title="Internal Observation" subtitle="Record entity context">
+        <div className="space-y-8">
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold text-[#9ca3af] uppercase tracking-widest ml-1">Observation Content</label>
+            <textarea className="w-full h-60 p-6 rounded-2xl bg-[#f9fafb] border border-transparent focus:bg-white focus:border-[#111111] outline-none text-sm font-medium transition-all resize-none" placeholder="INTERNAL INTELLIGENCE..." value={noteText} onChange={e => setNoteText(e.target.value)} />
+          </div>
+          <div className="pt-10 flex gap-4 border-t border-[#f3f4f6]">
+            <button type="button" onClick={() => setNoteDrawer(false)} className="flex-1 h-14 rounded-full bg-[#f9fafb] text-[#111111] text-[11px] font-bold uppercase tracking-widest">Cancel</button>
+            <button onClick={() => noteMutation.mutate(noteText)} disabled={noteMutation.isPending || !noteText.trim()} className="flex-[2] h-14 rounded-full bg-[#111111] text-white text-[11px] font-bold uppercase tracking-widest shadow-lg shadow-black/10 flex items-center justify-center gap-3">
+              {noteMutation.isPending ? <Loader2 className="animate-spin" /> : <FileText size={16} />} Save Observation
+            </button>
+          </div>
         </div>
       </SlideDrawer>
 
-      {/* Add Note Drawer */}
-      <SlideDrawer isOpen={noteDrawer} onClose={() => setNoteDrawer(false)} title="Add Note">
-        <div className="space-y-4 p-5">
-          <div>
-            <label className="label">Note *</label>
-            <textarea className="input-field h-36 resize-none" placeholder="Internal notes about this lead..." value={noteText} onChange={e => setNoteText(e.target.value)} />
+      <SlideDrawer open={convertDrawer} onClose={() => setConvertDrawer(false)} title="Evolution Protocol" subtitle="Execute deal transition">
+        <div className="space-y-8">
+          <div className="p-8 rounded-[32px] bg-amber-50 border border-amber-100 space-y-4">
+             <div className="flex items-center gap-3 text-amber-600">
+                <AlertCircle size={18} />
+                <span className="text-[10px] font-bold uppercase tracking-widest">Critical Alert</span>
+             </div>
+             <p className="text-[10px] text-amber-700/60 leading-relaxed font-bold uppercase tracking-widest">
+               COMMENCING DEAL TRANSITION. THIS WILL INITIALIZE FISCAL TRACKING AND MARK IDENTITY AS CONVERTED IN THE CORE REGISTRY.
+             </p>
           </div>
-          <button
-            onClick={() => noteMutation.mutate(noteText)}
-            disabled={noteMutation.isPending || !noteText.trim()}
-            className="crm-btn w-full flex items-center justify-center gap-2"
-          >
-            {noteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
-            Save Note
-          </button>
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold text-[#9ca3af] uppercase tracking-widest ml-1">Deal Designation</label>
+            <input className="w-full h-14 px-6 rounded-2xl bg-[#f9fafb] border border-transparent focus:bg-white focus:border-[#111111] outline-none text-sm font-medium transition-all" value={dealForm.dealName} onChange={e => setDealForm(p => ({ ...p, dealName: e.target.value }))} />
+          </div>
+          <div className="grid grid-cols-2 gap-6">
+            <div className="space-y-2">
+              <label className="text-[10px] font-bold text-[#9ca3af] uppercase tracking-widest ml-1">Valuation (₹)</label>
+              <div className="relative">
+                <Wallet className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-[#9ca3af]" />
+                <input type="number" className="w-full h-14 pl-14 pr-6 rounded-2xl bg-[#f9fafb] border border-transparent focus:bg-white focus:border-[#111111] outline-none text-sm font-medium transition-all" placeholder="5,00,000" value={dealForm.dealValue} onChange={e => setDealForm(p => ({ ...p, dealValue: e.target.value }))} />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="text-[10px] font-bold text-[#9ca3af] uppercase tracking-widest ml-1">Allocation %</label>
+              <div className="relative">
+                <TrendingUp className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-[#9ca3af]" />
+                <input type="number" className="w-full h-14 pl-14 pr-6 rounded-2xl bg-[#f9fafb] border border-transparent focus:bg-white focus:border-[#111111] outline-none text-sm font-medium transition-all" value={dealForm.commissionPercent} onChange={e => setDealForm(p => ({ ...p, commissionPercent: e.target.value }))} />
+              </div>
+            </div>
+          </div>
+          <div className="pt-10 flex gap-4 border-t border-[#f3f4f6]">
+            <button type="button" onClick={() => setConvertDrawer(false)} className="flex-1 h-14 rounded-full bg-[#f9fafb] text-[#111111] text-[11px] font-bold uppercase tracking-widest">Cancel</button>
+            <button onClick={() => convertMutation.mutate({ ...dealForm, dealValue: Number(dealForm.dealValue), commissionPercent: Number(dealForm.commissionPercent) })} disabled={convertMutation.isPending || !dealForm.dealName} className="flex-[2] h-14 rounded-full bg-[#111111] text-white text-[11px] font-bold uppercase tracking-widest shadow-lg shadow-black/10 flex items-center justify-center gap-3">
+              {convertMutation.isPending ? <Loader2 className="animate-spin" /> : <Handshake size={16} />} Execute Evolution
+            </button>
+          </div>
         </div>
       </SlideDrawer>
-
-      {/* Convert to Deal Drawer */}
-      <SlideDrawer isOpen={convertDrawer} onClose={() => setConvertDrawer(false)} title="Convert to Deal">
-        <div className="space-y-4 p-5">
-          <div className="p-3 rounded-lg bg-amber-50 border border-amber-100 text-xs text-amber-800">
-            This will create a new Deal and mark this lead as Converted.
-          </div>
-          <div>
-            <label className="label">Deal Name *</label>
-            <input className="input-field" value={dealForm.dealName} onChange={e => setDealForm(p => ({ ...p, dealName: e.target.value }))} />
-          </div>
-          <div>
-            <label className="label">Deal Value (₹)</label>
-            <input type="number" className="input-field" placeholder="e.g. 5000000" value={dealForm.dealValue} onChange={e => setDealForm(p => ({ ...p, dealValue: e.target.value }))} />
-          </div>
-          <div>
-            <label className="label">Commission %</label>
-            <input type="number" className="input-field" value={dealForm.commissionPercent} onChange={e => setDealForm(p => ({ ...p, commissionPercent: e.target.value }))} />
-          </div>
-          <button
-            onClick={() => convertMutation.mutate({ ...dealForm, dealValue: Number(dealForm.dealValue), commissionPercent: Number(dealForm.commissionPercent) })}
-            disabled={convertMutation.isPending || !dealForm.dealName}
-            className="crm-btn w-full flex items-center justify-center gap-2"
-          >
-            {convertMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Handshake className="h-4 w-4" />}
-            Create Deal
-          </button>
-        </div>
-      </SlideDrawer>
-    </div>
-  );
-}
-
-function InfoRow({ icon: Icon, label }: { icon: any; label: string }) {
-  return (
-    <div className="flex items-center gap-2 text-sm">
-      <Icon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-      <span className="text-foreground truncate">{label}</span>
-    </div>
-  );
-}
-
-function Row({ label, value, highlight }: { label: string; value: any; highlight?: boolean }) {
-  return (
-    <div className="flex items-center justify-between text-sm">
-      <span className="text-muted-foreground">{label}</span>
-      <span className={`font-medium ${highlight ? 'text-primary' : 'text-foreground'}`}>{value}</span>
     </div>
   );
 }

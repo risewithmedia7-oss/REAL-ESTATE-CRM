@@ -35,6 +35,27 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+// Handle 401 Unauthorized errors
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      const isAuthPath = error.config.url.includes('/auth/login') || error.config.url.includes('/users/login');
+      if (!isAuthPath) {
+        localStorage.removeItem('adminToken');
+        localStorage.removeItem('userToken');
+        localStorage.removeItem('token');
+        localStorage.removeItem('adminUser');
+        localStorage.removeItem('userData');
+        if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
+          window.location.href = '/login';
+        }
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
 // Auth API (Admin)
 export const authAPI = {
   login: (email, password) => apiClient.post('/auth/login', { email, password }),

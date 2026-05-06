@@ -29,12 +29,12 @@ export default function SlideDrawer({ open, onClose, title, subtitle, children }
   return (
     <>
       {/* Backdrop */}
-      <div className="drawer-overlay" onClick={onClose} />
+      <div className="drawer-overlay z-[1999]" onClick={onClose} />
 
       {/* Panel */}
       <div
         ref={panelRef}
-        className="drawer-panel flex flex-col"
+        className="drawer-panel flex flex-col z-[2000]"
         role="dialog"
         aria-modal="true"
         aria-label={title}

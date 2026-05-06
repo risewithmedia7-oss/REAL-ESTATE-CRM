@@ -1,24 +1,32 @@
-import PageHeader from '@/components/PageHeader';
+import { Home } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 export default function CustomerProperties() {
   return (
-    <div className="space-y-6 pb-10">
-      <PageHeader 
-        title="My Properties" 
-        subtitle="Properties you've saved or your agent has recommended." 
-      />
-      
-      <div className="card p-10 text-center flex flex-col items-center justify-center min-h-[400px]">
-        <div className="bg-primary/10 text-primary p-4 rounded-full mb-4">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-        </div>
-        <h3 className="text-lg font-semibold text-foreground">No properties yet</h3>
-        <p className="text-muted-foreground mt-2 max-w-sm">
-          Browse our collection and save properties you love, or ask your agent to add recommendations here.
+    <div className="space-y-12 pb-20">
+      <header className="flex flex-col gap-2">
+        <p className="eyebrow">Personal Collection</p>
+        <h1 className="font-display text-4xl md:text-5xl font-bold text-primary-lux leading-tight">
+          My Properties
+        </h1>
+        <p className="text-secondary-lux text-lg max-w-2xl mt-2">
+          Properties you've saved or your advisor has recommended.
         </p>
-        <button className="mt-6 px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors">
+      </header>
+      
+      <div className="bg-surface border border-border rounded-xl p-16 md:p-24 text-center flex flex-col items-center justify-center min-h-[400px] shadow-xs">
+        <div className="w-20 h-20 bg-surface-soft border border-border rounded-full flex items-center justify-center text-gold mb-8">
+          <Home size={32} strokeWidth={1.5} />
+        </div>
+        <div className="space-y-4 max-w-md mx-auto">
+          <h3 className="font-display text-2xl font-bold text-primary-lux">Portfolio Empty</h3>
+          <p className="text-secondary-lux leading-relaxed">
+            Browse our curated collection and save properties you love, or ask your advisor to add recommendations here.
+          </p>
+        </div>
+        <Link to="/properties" className="btn btn-primary mt-8 px-8">
           Browse Collection
-        </button>
+        </Link>
       </div>
     </div>
   );

@@ -40,31 +40,31 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ isOpen =
       case 'booking_created':
       case 'booking_confirmed':
       case 'booking_cancelled':
-        return 'from-blue-500 to-blue-600';
+        return 'bg-amber-50 text-amber-700';
       case 'deal':
       case 'deal_created':
       case 'deal_updated':
       case 'deal_status_changed':
-        return 'from-green-500 to-green-600';
+        return 'bg-emerald-50 text-emerald-700';
       case 'contact':
       case 'contact_created':
       case 'contact_updated':
-        return 'from-purple-500 to-purple-600';
+        return 'bg-stone-100 text-stone-700';
       case 'task':
       case 'task_created':
       case 'task_assigned':
       case 'task_completed':
-        return 'from-yellow-500 to-yellow-600';
+        return 'bg-amber-50 text-amber-700';
       case 'commission':
       case 'commission_approved':
       case 'commission_paid':
       case 'commission_disputed':
-        return 'from-rose-500 to-rose-600';
+        return 'bg-red-50 text-red-700';
       case 'system':
       case 'system_alert':
-        return 'from-gray-500 to-gray-600';
+        return 'bg-stone-100 text-stone-700';
       default:
-        return 'from-blue-500 to-blue-600';
+        return 'bg-amber-50 text-amber-700';
     }
   };
 
@@ -89,8 +89,8 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ isOpen =
       </div>
 
       {displayMode === 'dropdown' && (
-        <div className="absolute right-0 z-50 mt-2 max-h-96 w-96 max-w-md overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg">
-          <div className="flex items-center justify-between bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-3 text-white">
+        <div className="absolute right-0 z-50 mt-2 max-h-96 w-96 max-w-md overflow-hidden rounded-lg border border-border bg-card shadow-lg">
+          <div className="flex items-center justify-between border-b border-border bg-muted px-4 py-3 text-foreground">
             <h3 className="font-semibold">Notifications</h3>
             <div className="flex space-x-2">
               {unreadCount > 0 && (
@@ -102,7 +102,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ isOpen =
                 </button>
               )}
               {onClose && (
-                <button onClick={onClose} className="rounded p-1 hover:bg-blue-600">
+                <button onClick={onClose} className="rounded p-1 hover:bg-background">
                   <X className="h-4 w-4" />
                 </button>
               )}
@@ -119,14 +119,14 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ isOpen =
               notifications.map((notification) => (
                 <div
                   key={notification.id}
-                  className={`border-b border-gray-200 px-4 py-3 hover:bg-gray-50 ${
-                    notification.isRead ? '' : 'bg-blue-50'
+                  className={`border-b border-border px-4 py-3 hover:bg-muted/60 ${
+                    notification.isRead ? '' : 'bg-amber-50/60'
                   }`}
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="mb-1 flex items-center space-x-2">
-                        <div className={`rounded bg-gradient-to-r p-1 ${getTypeColor(notification.type)}`}>
+                        <div className={`rounded p-1 ${getTypeColor(notification.type)}`}>
                           {getPriorityIcon(notification.priority)}
                         </div>
                         <h4 className="text-sm font-semibold text-gray-900">{notification.title}</h4>
@@ -137,10 +137,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ isOpen =
                       </p>
                     </div>
                     {!notification.isRead && (
-                      <button
-                        onClick={() => markAsRead(notification.id)}
-                        className="ml-2 text-blue-600 hover:text-blue-700"
-                      >
+                      <button onClick={() => markAsRead(notification.id)} className="ml-2 text-primary hover:opacity-80">
                         <CheckCircle className="h-4 w-4" />
                       </button>
                     )}
@@ -152,7 +149,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ isOpen =
                         markAsRead(notification.id);
                         onClose?.();
                       }}
-                      className="mt-2 inline-block text-xs text-blue-600 hover:text-blue-700"
+                      className="mt-2 inline-block text-xs text-primary hover:opacity-80"
                     >
                       Open
                     </Link>

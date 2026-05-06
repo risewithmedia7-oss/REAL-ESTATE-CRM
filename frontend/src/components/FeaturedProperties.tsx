@@ -1,217 +1,204 @@
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import { ArrowRight, Home, Building2, Landmark, Trees } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, Loader2, Star, Shield, Award } from "lucide-react";
+import { Link } from "react-router-dom";
 import PropertyCard from "./PropertyCard";
 import { propertyAPI } from "@/lib/api";
 import { Property } from "@/lib/properties";
 
 interface ApiProperty {
-  _id: string;
-  title: string;
-  price: string;
-  location: string;
-  bedrooms?: number;
-  bathrooms?: number;
-  sqft: string;
-  image?: string;
-  images?: string[];
-  description: string;
-  features?: string[];
-  phone?: string;
+  _id: string; title: string; price: string; location: string;
+  bedrooms?: number; bathrooms?: number; sqft: string;
+  image?: string; images?: string[]; description: string;
+  features?: string[]; phone?: string;
 }
 
 const mapProperty = (p: ApiProperty): Property => ({
-  id: p._id,
-  title: p.title,
-  price: p.price,
-  location: p.location,
-  bedrooms: p.bedrooms || 0,
-  bathrooms: p.bathrooms || 0,
-  sqft: p.sqft,
-  image: p.image || p.images?.[0] || "/placeholder.svg",
-  description: p.description || "",
-  features: p.features || [],
-  phone: p.phone || "",
-  images: p.images || [],
+  id: p._id, title: p.title, price: p.price, location: p.location,
+  bedrooms: p.bedrooms || 0, bathrooms: p.bathrooms || 0, sqft: p.sqft,
+  image: p.image || p.images?.[0] || "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=2070",
+  description: p.description || "", features: p.features || [],
+  phone: p.phone || "", images: p.images || [],
 });
 
-const categories = [
-  { label: "Houses", icon: Home, type: "House", desc: "Family homes & villas" },
-  { label: "Apartments", icon: Building2, type: "Apartment", desc: "Urban living spaces" },
-  { label: "Commercial", icon: Landmark, type: "Commercial", desc: "Office & retail spaces" },
-  { label: "Land", icon: Trees, type: "Land", desc: "Plot & development land" },
+const marqueeItems = [
+  "Beverly Hills", "Manhattan", "Dubai Marina", "South Beach", "Mayfair",
+  "Monaco", "Aspen", "Palm Beach", "Malibu", "Hamptons",
+  "Residences", "Penthouses", "Villas", "Estates", "Commercial"
+];
+
+const whyUsItems = [
+  {
+    icon: Shield,
+    title: "Absolute Discretion",
+    desc: "Every transaction is handled with total confidentiality — your privacy is never compromised."
+  },
+  {
+    icon: Star,
+    title: "Curated Excellence",
+    desc: "We don't list everything. Every property in our portfolio meets the highest standard of quality and taste."
+  },
+  {
+    icon: Award,
+    title: "Institutional Precision",
+    desc: "From valuation to closing, our process is built on rigorous analytics and decades of market expertise."
+  },
 ];
 
 const FeaturedProperties = () => {
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
 
   useEffect(() => {
-    const load = async () => {
-      setLoading(true);
+    let mounted = true;
+    (async () => {
       try {
         const res = await propertyAPI.getAll({ sort: "newest" });
         const data = Array.isArray(res.data) ? res.data : [];
-        setProperties(data.slice(0, 6).map(mapProperty));
+        if (mounted) setProperties(data.slice(0, 6).map(mapProperty));
       } catch {
-        setProperties([]);
+        if (mounted) setProperties([]);
       } finally {
-        setLoading(false);
+        if (mounted) setLoading(false);
       }
-    };
-    load();
+    })();
+    return () => { mounted = false; };
   }, []);
+
+  const heroProperty = properties[0];
+  const gridProperties = properties.slice(1);
 
   return (
     <>
-      {/* ── Categories ──────────────────────────────── */}
-      <section className="py-24 px-6 border-b border-border bg-white">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="mb-16"
-          >
-            <div className="luxury-section-header">
-              <p className="luxury-section-subtitle">Browse by</p>
-              <h2 className="h2">Property Type</h2>
-            </div>
-            <Link
-              to="/properties"
-              className="hidden sm:inline-flex items-center gap-3 mt-8 font-sans text-sm font-bold text-muted-foreground hover:text-foreground transition-colors duration-300 uppercase tracking-[0.02em]"
-            >
-              View all <ArrowRight size={16} />
-            </Link>
-          </motion.div>
-
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-            {categories.map((cat, i) => (
-              <motion.button
-                key={cat.type}
-                onClick={() => navigate(`/properties?type=${cat.type}`)}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.4, delay: i * 0.08 }}
-                className="group text-left p-8 rounded-2xl border-2 border-border bg-background hover:bg-foreground hover:border-foreground transition-all duration-300 cursor-pointer"
-              >
-                <div className="mb-6">
-                  <cat.icon
-                    size={28}
-                    className="text-muted-foreground group-hover:text-white transition-colors duration-300"
-                    strokeWidth={1.5}
-                  />
-                </div>
-                <h3 className="font-serif text-xl font-semibold text-foreground group-hover:text-white transition-colors duration-300 mb-2">
-                  {cat.label}
-                </h3>
-                <p className="font-sans text-sm text-muted-foreground group-hover:text-white/60 transition-colors duration-300">
-                  {cat.desc}
-                </p>
-              </motion.button>
+      {/* ━━ 1. STATS STRIP — #F5F0E8 warm cream ━━ */}
+      <section className="bg-[#F5F0E8] border-b border-[rgba(201,169,110,0.15)]">
+        <div className="site-container">
+          <div className="grid grid-cols-2 md:grid-cols-4">
+            {[
+              { value: "$2.4B+", label: "Portfolio Value" },
+              { value: "12", label: "Global Cities" },
+              { value: "450+", label: "Broker Network" },
+              { value: "98%", label: "Client Retention" },
+            ].map((stat, i) => (
+              <div key={i} className="stat-block relative">
+                <div className="stat-value text-[#1E2235]">{stat.value}</div>
+                <div className="stat-label text-[#8A8578]">{stat.label}</div>
+                {i < 3 && (
+                  <div className="hidden md:block absolute right-0 top-1/2 -translate-y-1/2 w-[0.5px] h-12 bg-[#C9A96E]/20" />
+                )}
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── Featured Properties ──────────────────────── */}
-      <section className="py-24 px-6 bg-background">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="mb-16"
-          >
-            <div className="luxury-section-header">
-              <p className="luxury-section-subtitle">Portfolio</p>
-              <h2 className="h2">Featured Properties</h2>
-              <p className="font-sans text-body text-muted-foreground mt-4 max-w-2xl">
-                A curated selection of extraordinary properties chosen for exceptional character, location, and quality.
-              </p>
-            </div>
-            <Link
-              to="/properties"
-              className="hidden md:inline-flex items-center gap-3 mt-8 px-6 py-3 border-2 border-foreground rounded-lg font-sans text-sm font-bold text-foreground hover:bg-foreground hover:text-white hover:border-foreground transition-all duration-300 uppercase tracking-[0.02em]"
-            >
-              View All <ArrowRight size={16} />
-            </Link>
-          </motion.div>
+      {/* ━━ 2. FEATURED LISTINGS — #FFFFFF white ━━ */}
+      <section className="site-section bg-white">
+        <div className="site-container">
+          <div className="text-center" style={{ marginBottom: '48px' }}>
+            <div className="gold-rule" style={{ marginBottom: '16px' }} />
+            <span className="section-label">The Collection</span>
+            <h2 className="display-medium text-[#1E2235]">
+              Selected portfolios
+            </h2>
+          </div>
 
           {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="rounded-2xl overflow-hidden border border-border animate-pulse">
-                  <div className="aspect-[4/3] bg-muted" />
-                  <div className="p-6 space-y-4">
-                    <div className="h-4 bg-muted rounded w-3/4" />
-                    <div className="h-3 bg-muted rounded w-1/2" />
-                    <div className="h-px bg-border" />
-                    <div className="h-3 bg-muted rounded w-full" />
-                  </div>
-                </div>
-              ))}
+            <div className="py-24 text-center">
+              <Loader2 className="w-8 h-8 animate-spin mx-auto text-[#C9A96E]" />
             </div>
-          ) : properties.length === 0 ? (
-            <div className="text-center py-24 text-muted-foreground">
-              <p className="font-sans text-base">No properties available yet.</p>
+          ) : gridProperties.length === 0 ? (
+            <div className="text-center py-24">
+              <p className="font-body text-sm text-[#8A8578]">No properties available.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {properties.map((property, index) => (
-                <motion.div
-                  key={property.id}
-                  initial={{ opacity: 0, y: 24 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-40px" }}
-                  transition={{ duration: 0.5, delay: index * 0.08 }}
-                >
-                  <PropertyCard property={property} />
-                </motion.div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+              {(heroProperty ? [heroProperty, ...gridProperties] : gridProperties).map((property, i) => (
+                <PropertyCard key={property.id} property={property} index={i} />
               ))}
             </div>
           )}
 
-          <div className="mt-12 text-center md:hidden">
-            <Link
-              to="/properties"
-              className="inline-flex items-center gap-3 px-8 py-4 border-2 border-foreground rounded-lg font-sans text-sm font-bold text-foreground hover:bg-foreground hover:text-white transition-all duration-300 uppercase tracking-[0.02em]"
-            >
-              View All Properties <ArrowRight size={16} />
+          <div className="text-center" style={{ marginTop: '48px' }}>
+            <Link to="/properties" className="btn-ghost">
+              View full collection
+              <ArrowRight size={16} />
             </Link>
           </div>
         </div>
       </section>
 
-      {/* ── CTA Banner ──────────────────────────────── */}
-      <section className="py-24 px-6 bg-foreground text-white">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-12">
-          <div>
-            <p className="luxury-section-subtitle text-white/50">List with Us</p>
-            <h2 className="h2 text-white mt-2 max-w-lg">
-              Have a property to sell or rent?
-            </h2>
-            <p className="font-sans text-body text-white/70 mt-6 max-w-xl">
-              Join hundreds of agents and property owners who trust Estate Luxe to showcase their properties to qualified buyers and renters.
-            </p>
+      {/* ━━ 3. MARQUEE DIVIDER — #F5F0E8 cream with gold borders ━━ */}
+      <div className="marquee-strip bg-[#F5F0E8] border-y border-[rgba(201,169,110,0.2)]">
+        <div className="marquee-content text-[#C9A96E]">
+          {[...marqueeItems, ...marqueeItems].map((item, i) => (
+            <span key={i} className="flex items-center gap-8">
+              {item}
+              <span className="text-[#C9A96E]/30">·</span>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* ━━ 4. WHY US / FEATURES — #FFFFFF white ━━ */}
+      <section className="site-section bg-white section-sep">
+        <div className="site-container">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 xl:gap-24">
+            <div>
+              <span className="section-label">Why Estately</span>
+              <h2 className="display-medium text-[#1E2235]">
+                Built on conviction, defined by taste
+              </h2>
+              <p className="font-body text-base text-[#8A8578] leading-relaxed max-w-lg" style={{ marginBottom: '48px' }}>
+                We combine institutional-grade analytics with white-glove advisory
+                to deliver results that exceed expectations — every time.
+              </p>
+              <Link to="/about" className="btn-ghost">
+                Learn more about us
+                <ArrowRight size={16} />
+              </Link>
+            </div>
+
+            <div className="flex flex-col">
+              {whyUsItems.map((item, i) => (
+                <div key={item.title}>
+                  <div style={{ padding: '28px 0' }}>
+                    <div className="flex items-start gap-4">
+                      <item.icon size={20} strokeWidth={1.5} className="text-[#C9A96E] mt-1 shrink-0" />
+                      <div>
+                        <h4 className="font-body text-[15px] font-500 text-[#1E2235]" style={{ marginBottom: '8px' }}>{item.title}</h4>
+                        <p className="font-body text-[13px] text-[#8A8578] leading-relaxed">{item.desc}</p>
+                      </div>
+                    </div>
+                  </div>
+                  {i < whyUsItems.length - 1 && (
+                    <div className="h-[0.5px] bg-[rgba(201,169,110,0.15)]" />
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
-          <div className="flex flex-col sm:flex-row gap-4 shrink-0">
-            <Link
-              to="/company/signup"
-              className="btn-luxury-primary"
-            >
-              List Your Property
+        </div>
+      </section>
+
+      {/* ━━ 5. CTA BAND — #0B0F1A dark navy ━━ */}
+      <section className="site-section bg-[#0B0F1A]">
+        <div className="site-container text-center">
+          <div className="gold-rule" style={{ marginBottom: '16px' }} />
+          <span className="section-label">Get Started</span>
+          <h2 className="display-medium text-[#F5F0E8]">
+            Your exceptional home awaits
+          </h2>
+          <p className="font-body text-base text-[#8A8578] max-w-xl mx-auto" style={{ marginBottom: '48px' }}>
+            Experience a new standard of real estate service where your vision is our absolute priority.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Link to="/properties" className="btn-primary">
+              View Collection
+              <ArrowRight size={16} />
             </Link>
-            <Link
-              to="/contact"
-              className="btn-luxury-secondary"
-            >
-              Contact Us
+            <Link to="/contact" className="btn-secondary">
+              Private Inquiry
+              <ArrowRight size={16} />
             </Link>
           </div>
         </div>

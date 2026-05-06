@@ -2,17 +2,18 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Mail, Phone, PhoneCall, Plus, Search, X, Calendar, Clock, User, AlertCircle, Building2, Eye, Loader2,
+  CheckCircle2, AlertTriangle, XCircle, ArrowRight, Filter, ChevronRight, UserCircle, MessageSquare
 } from 'lucide-react';
 import { bookingAPI, propertyAPI } from '@/lib/api';
 import { queryKeys } from '@/utils/queryConfig';
 import { useToast } from '@/components/ui/use-toast';
 import { useCompanyId } from '@/hooks/useCompanyId';
-import PageHeader from '@/components/PageHeader';
 import SlideDrawer from '@/components/SlideDrawer';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface Booking {
   _id: string;
-  propertyId?: { title?: string };
+  propertyId?: { title?: string; price?: number };
   propertyTitle?: string;
   userName?: string;
   userEmail?: string;
@@ -25,11 +26,11 @@ interface Booking {
   createdAt: string;
 }
 
-const STATUS_BADGE: Record<Booking['status'], string> = {
-  Pending:   'badge-active',
-  Confirmed: 'badge-pending',
-  Completed: 'badge-success',
-  Cancelled: 'badge-danger',
+const STATUS_THEMES: Record<Booking['status'], { bg: string; text: string; dot: string }> = {
+  Pending:   { bg: 'bg-blue-50', text: 'text-blue-600', dot: 'bg-blue-500' },
+  Confirmed: { bg: 'bg-amber-50', text: 'text-amber-600', dot: 'bg-amber-500' },
+  Completed: { bg: 'bg-emerald-50', text: 'text-emerald-600', dot: 'bg-emerald-500' },
+  Cancelled: { bg: 'bg-red-50', text: 'text-red-600', dot: 'bg-red-500' },
 };
 
 const fmtDate = (d?: string) =>
@@ -44,7 +45,7 @@ export default function AdminBookings() {
   const [form, setForm]                   = useState({
     propertyId: '', userName: '', userEmail: '', userPhone: '', date: '', timeSlot: '10:00 AM', notes: ''
   });
-  const limit = 20;
+  const limit = 12;
 
   const queryClient = useQueryClient();
   const { toast }   = useToast();
@@ -52,17 +53,19 @@ export default function AdminBookings() {
 
   const { data: bookingsData, isLoading, error, isFetching } = useQuery({
     queryKey: queryKeys.bookings.list({ search, status: statusFilter, page, limit, companyId }),
-    queryFn: () =>
-      bookingAPI.getAll({
+    queryFn: async () => {
+      const res = await bookingAPI.getAll({
         companyId,
         search:  search || undefined,
         status:  statusFilter === 'all' ? undefined : statusFilter,
         page,
         limit,
-      }),
+      });
+      return res.data;
+    },
   });
 
-  const raw        = bookingsData?.data;
+  const raw        = bookingsData;
   const bookings   = Array.isArray(raw?.data) ? raw.data : Array.isArray(raw) ? raw : [];
   const pagination = raw?.pagination ?? { total: 0, totalPages: 1, page: 1, limit };
 
@@ -86,11 +89,11 @@ export default function AdminBookings() {
     mutationFn: (data: any) => bookingAPI.create({ ...data, companyId }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.bookings.all });
-      toast({ title: 'Booking created' });
+      toast({ title: 'Success', description: 'Enquiry record successfully initialized.' });
       setDrawerOpen(false);
       setForm({ propertyId: '', userName: '', userEmail: '', userPhone: '', date: '', timeSlot: '10:00 AM', notes: '' });
     },
-    onError: (e: any) => toast({ title: 'Error', description: e.response?.data?.message ?? 'Failed to create booking', variant: 'destructive' }),
+    onError: (e: any) => toast({ title: 'Error', description: e.response?.data?.message ?? 'Initialization failed.', variant: 'destructive' }),
   });
 
   const markCalledMutation = useMutation({
@@ -98,319 +101,384 @@ export default function AdminBookings() {
     onSuccess: res => {
       queryClient.invalidateQueries({ queryKey: queryKeys.bookings.all });
       if (res?.data?._id) setSelected(res.data);
-      toast({ title: 'Call logged', description: 'Booking marked as called.' });
+      toast({ title: 'Success', description: 'Communication session logged.' });
     },
-    onError: (e: any) => toast({ title: 'Error', description: e.response?.data?.message ?? 'Failed', variant: 'destructive' }),
+    onError: (e: any) => toast({ title: 'Error', description: e.response?.data?.message ?? 'Log failure.', variant: 'destructive' }),
   });
 
   const handleEmail = (b: Booking) => {
     if (!b.userEmail) { toast({ title: 'No email available', variant: 'destructive' }); return; }
-    const sub  = encodeURIComponent(`Regarding your booking for ${b.propertyId?.title ?? b.propertyTitle ?? 'the property'}`);
-    const body = encodeURIComponent(`Hi ${b.userName ?? 'there'},\n\nThis is regarding your booking on ${fmtDate(b.date ?? b.createdAt)}.\n\nThanks.`);
+    const sub  = encodeURIComponent(`Regarding your enquiry for ${b.propertyId?.title ?? b.propertyTitle ?? 'the property'}`);
+    const body = encodeURIComponent(`Hi ${b.userName ?? 'there'},\n\nThis is regarding your recent enquiry on ${fmtDate(b.date ?? b.createdAt)}.\n\nBest regards.`);
     window.location.href = `mailto:${b.userEmail}?subject=${sub}&body=${body}`;
   };
 
-  if (isLoading) return <div className="flex h-64 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin" style={{ color: 'hsl(var(--primary))' }} /></div>;
-  if (error) return <div className="flex h-64 flex-col items-center justify-center gap-2"><AlertCircle className="h-6 w-6 text-red-500" /><p className="text-sm text-red-600">Failed to load bookings</p></div>;
+  if (isLoading) return (
+    <div className="flex h-[60vh] items-center justify-center">
+      <div className="flex flex-col items-center gap-6">
+        <Loader2 className="h-10 w-10 animate-spin text-[#111111]" />
+        <p className="text-[10px] font-bold text-[#9ca3af] uppercase tracking-[0.3em]">Synchronizing Enquiries...</p>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="space-y-6 pb-10">
-      <PageHeader
-        title="Bookings"
-        subtitle={`${pagination.total} property enquiries${isFetching ? ' · refreshing' : ''}`}
-        action={
-          <button
-            onClick={() => setDrawerOpen(true)}
-            className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-white transition-colors"
-            style={{ background: 'hsl(var(--primary))' }}
-          >
-            <Plus className="h-4 w-4" /> New Booking
-          </button>
-        }
-      />
-
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {[
-          { label: 'Total',     value: stats.total,     cls: 'text-foreground' },
-          { label: 'Pending',   value: stats.pending,   cls: 'text-blue-600' },
-          { label: 'Confirmed', value: stats.confirmed, cls: 'text-amber-600' },
-          { label: 'Completed', value: stats.completed, cls: 'text-emerald-600' },
-        ].map(({ label, value, cls }) => (
-          <div key={label} className="card p-4">
-            <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">{label}</p>
-            <p className={`text-2xl font-bold ${cls}`}>{value}</p>
+    <div className="space-y-10 pb-20">
+      
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 pt-4">
+        <div>
+          <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#111111]/5 rounded-full mb-4 border border-[#111111]/5">
+            <Calendar size={12} className="text-[#111111]" />
+            <span className="text-[10px] font-bold text-[#111111] uppercase tracking-wider">Asset Logistics</span>
           </div>
+          <h1 className="text-4xl font-semibold text-[#111111] tracking-tight mb-2">
+            Enquiry <span className="text-[#9ca3af] font-medium italic">Nexus</span>
+          </h1>
+          <p className="text-sm text-[#6b7280] font-medium uppercase tracking-[0.1em]">
+            Managing {pagination.total} active logistics nodes in the current cycle
+          </p>
+        </div>
+        
+        <button
+            onClick={() => setDrawerOpen(true)}
+            className="h-14 px-8 rounded-full bg-[#111111] text-white text-[11px] font-bold uppercase tracking-widest hover:bg-[#2d2d2d] transition-all flex items-center gap-3 shadow-lg shadow-black/10"
+        >
+            <Plus size={16} /> Initialize Enquiry
+        </button>
+      </div>
+
+      {/* KPI Section */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        {[
+          { label: 'Total Volume', value: stats.total, icon: Building2 },
+          { label: 'Pending Review', value: stats.pending, icon: Clock },
+          { label: 'Confirmed', value: stats.confirmed, icon: CheckCircle2 },
+          { label: 'Settled', value: stats.completed, icon: UserCircle },
+        ].map(({ label, value, icon: Icon }, i) => (
+          <motion.div
+            key={label}
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.05 }}
+            className="bg-white p-6 rounded-[28px] border border-[#f3f4f6] shadow-sm hover:shadow-md transition-all group"
+          >
+            <div className="flex items-center justify-between mb-4">
+               <div className="w-10 h-10 rounded-full bg-[#f9fafb] border border-[#f3f4f6] flex items-center justify-center text-[#111111] group-hover:bg-[#111111] group-hover:text-white transition-colors">
+                  <Icon size={18} strokeWidth={2} />
+               </div>
+               <div className="h-1 w-8 rounded-full bg-[#f3f4f6]" />
+            </div>
+            <p className="text-[10px] text-[#9ca3af] font-bold uppercase tracking-wider mb-1">{label}</p>
+            <p className="text-2xl font-bold text-[#111111]">{value}</p>
+          </motion.div>
         ))}
       </div>
 
-      <div className="crm-filter-bar">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <input
-            type="text"
-            placeholder="Search by property, client, email…"
-            value={search}
-            onChange={e => { setSearch(e.target.value); setPage(1); }}
-            className="input-field pl-9"
-          />
+      {/* Filtering */}
+      <div className="flex flex-col lg:flex-row gap-4 items-center px-4">
+        <div className="relative flex-1 w-full max-w-md">
+            <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-[#9ca3af]" size={16} />
+            <input 
+                type="text" 
+                placeholder="SEARCH ENQUIRIES..." 
+                className="w-full h-14 pl-14 pr-6 rounded-full bg-white border border-[#f3f4f6] text-sm focus:border-[#111111] outline-none transition-all"
+                value={search}
+                onChange={e => { setSearch(e.target.value); setPage(1); }}
+            />
         </div>
-        <select
-          value={statusFilter}
-          onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
-          className="crm-filter-select min-w-[150px]"
-        >
-          <option value="all">All Status</option>
-          <option value="Pending">Pending</option>
-          <option value="Confirmed">Confirmed</option>
-          <option value="Completed">Completed</option>
-          <option value="Cancelled">Cancelled</option>
-        </select>
+        <div className="flex-1 flex items-center gap-3 w-full overflow-x-auto no-scrollbar py-2">
+            <Filter size={14} className="text-[#9ca3af] shrink-0" />
+            <div className="flex gap-2">
+                {['all', 'Pending', 'Confirmed', 'Completed', 'Cancelled'].map(s => (
+                    <button 
+                        key={s}
+                        onClick={() => { setStatusFilter(s); setPage(1); }}
+                        className={`h-9 px-5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap ${statusFilter === s ? 'bg-[#111111] text-white shadow-lg shadow-black/10' : 'bg-white border border-[#f3f4f6] text-[#6b7280] hover:bg-[#f9fafb]'}`}
+                    >
+                        {s}
+                    </button>
+                ))}
+            </div>
+        </div>
       </div>
 
-      <div className="card overflow-hidden">
+      {/* Grid */}
+      <div className="min-h-[400px]">
         {bookings.length === 0 ? (
-          <div className="crm-empty py-14">
-            <Building2 className="crm-empty-icon" />
-            <p className="text-sm text-muted-foreground">No bookings found</p>
-          </div>
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="bg-white py-32 text-center rounded-[32px] border border-[#f3f4f6] border-dashed"
+          >
+            <Building2 className="h-12 w-12 text-[#d1d5db] mx-auto mb-6" strokeWidth={1} />
+            <p className="text-[11px] text-[#9ca3af] font-bold uppercase tracking-[0.2em]">Queue is currently vacant</p>
+          </motion.div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="crm-table">
-              <thead>
-                <tr>
-                  <th>Property</th>
-                  <th>Client</th>
-                  <th>Contact</th>
-                  <th>Status</th>
-                  <th>Date</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {bookings.map((b: Booking) => (
-                  <tr key={b._id}>
-                    <td className="font-medium text-foreground">
-                      {b.propertyId?.title ?? b.propertyTitle ?? 'N/A'}
-                    </td>
-                    <td>{b.userName ?? 'N/A'}</td>
-                    <td>
-                      <div className="space-y-0.5 text-muted-foreground text-xs">
-                        {b.userEmail && <div className="flex items-center gap-1"><Mail className="h-3 w-3" /> {b.userEmail}</div>}
-                        {b.userPhone && <div className="flex items-center gap-1"><Phone className="h-3 w-3" /> {b.userPhone}</div>}
-                      </div>
-                    </td>
-                    <td>
-                      <span className={`badge ${STATUS_BADGE[b.status]}`}>{b.status}</span>
-                    </td>
-                    <td className="text-muted-foreground text-sm">{fmtDate(b.date ?? b.createdAt)}</td>
-                    <td>
-                      <div className="flex items-center gap-1 justify-end">
-                        <button
-                          onClick={() => setSelected(b)}
-                          className="p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                          title="View details"
-                        >
-                          <Eye className="h-4 w-4" />
-                        </button>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <AnimatePresence mode="popLayout">
+              {bookings.map((b: Booking, i: number) => {
+                const theme = STATUS_THEMES[b.status] || STATUS_THEMES.Pending;
+                return (
+                  <motion.div
+                    key={b._id}
+                    layout
+                    initial={{ opacity: 0, y: 15 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.05 }}
+                    className="bg-white p-8 rounded-[40px] border border-[#f3f4f6] shadow-sm hover:shadow-2xl transition-all duration-700 group flex flex-col"
+                  >
+                    <div className="flex justify-between items-start mb-8">
+                        <div className={`h-8 px-4 rounded-full flex items-center justify-center gap-2 border ${theme.bg} ${theme.text} border-current/10 shadow-sm`}>
+                            <div className={`w-1.5 h-1.5 rounded-full ${theme.dot}`} />
+                            <span className="text-[9px] font-bold uppercase tracking-widest">{b.status}</span>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-[9px] text-[#9ca3af] uppercase tracking-widest font-bold">Appointment</p>
+                          <p className="text-[11px] font-bold text-[#111111] uppercase mt-0.5">{fmtDate(b.date ?? b.createdAt)}</p>
+                        </div>
+                    </div>
+
+                    <div className="space-y-4 mb-8 flex-1">
+                        <h3 className="text-lg font-bold text-[#111111] leading-tight group-hover:text-[#9ca3af] transition-colors truncate">
+                          {b.propertyId?.title ?? b.propertyTitle ?? 'UNDEFINED ASSET'}
+                        </h3>
+                        <div className="flex items-center gap-2 text-[#6b7280]">
+                          <User size={14} className="text-[#9ca3af]" />
+                          <span className="text-[11px] font-bold tracking-widest uppercase truncate">{b.userName || 'ANONYMOUS'}</span>
+                        </div>
+                        
+                        <div className="space-y-2 pt-2">
+                            <div className="flex items-center gap-3 text-[#9ca3af]">
+                                <Mail size={12} />
+                                <span className="text-[10px] font-bold uppercase tracking-wider truncate">{b.userEmail || 'UNREGISTERED'}</span>
+                            </div>
+                            <div className="flex items-center gap-3 text-[#9ca3af]">
+                                <Phone size={12} />
+                                <span className="text-[10px] font-bold uppercase tracking-wider">{b.userPhone || 'LINK_DOWN'}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-6 border-t border-[#f3f4f6]">
+                      <button
+                        onClick={() => setSelected(b)}
+                        className="w-10 h-10 rounded-full bg-[#f9fafb] text-[#111111] flex items-center justify-center hover:bg-[#111111] hover:text-white transition-all shadow-sm"
+                      >
+                        <Eye size={16} />
+                      </button>
+                      <div className="flex gap-2">
                         {b.userPhone && (
-                          <a href={`tel:${b.userPhone}`}>
-                            <button
-                              type="button"
-                              onClick={() => markCalledMutation.mutate(b._id)}
-                              disabled={markCalledMutation.isPending}
-                              className="p-1.5 rounded-md text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors disabled:opacity-40"
-                              title="Call client"
-                            >
-                              <PhoneCall className="h-4 w-4" />
-                            </button>
-                          </a>
+                          <button
+                            onClick={() => {
+                              window.location.href = `tel:${b.userPhone}`;
+                              markCalledMutation.mutate(b._id);
+                            }}
+                            className="h-10 px-4 rounded-full bg-[#111111] text-white text-[9px] font-bold uppercase tracking-widest flex items-center gap-2 hover:bg-[#2d2d2d] transition-all shadow-lg shadow-black/10"
+                          >
+                            <PhoneCall size={12} /> Comms
+                          </button>
                         )}
                       </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
           </div>
         )}
 
+        {/* Pagination */}
         {pagination.totalPages > 1 && (
-          <div className="crm-pagination border-t border-border px-5 py-3">
-            <span className="crm-pagination-info">
-              Page {pagination.page} of {pagination.totalPages} · {pagination.total} bookings
+          <div className="mt-16 flex items-center justify-between px-10 py-8 rounded-[40px] bg-white border border-[#f3f4f6] shadow-sm">
+            <span className="text-[10px] text-[#9ca3af] tracking-widest font-bold uppercase">
+              Sequence {pagination.page} of {pagination.totalPages} · {pagination.total} Nodes
             </span>
-            <div className="flex gap-2">
-              <button className="crm-pagination-btn" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1 || isFetching}>← Prev</button>
-              <button className="crm-pagination-btn" onClick={() => setPage(p => Math.min(pagination.totalPages, p + 1))} disabled={page === pagination.totalPages || isFetching}>Next →</button>
+            <div className="flex gap-4">
+              <button 
+                className="w-12 h-12 rounded-full bg-[#f9fafb] border border-[#f3f4f6] flex items-center justify-center text-[#111111] hover:bg-[#111111] hover:text-white disabled:opacity-30 transition-all shadow-sm"
+                onClick={() => setPage(p => Math.max(1, p - 1))} 
+                disabled={page === 1 || isFetching}
+              >
+                <ArrowRight size={20} className="rotate-180" />
+              </button>
+              <button 
+                className="w-12 h-12 rounded-full bg-[#f9fafb] border border-[#f3f4f6] flex items-center justify-center text-[#111111] hover:bg-[#111111] hover:text-white disabled:opacity-30 transition-all shadow-sm"
+                onClick={() => setPage(p => Math.min(pagination.totalPages, p + 1))} 
+                disabled={page === pagination.totalPages || isFetching}
+              >
+                <ArrowRight size={20} />
+              </button>
             </div>
           </div>
         )}
       </div>
 
-      {selected && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-          <div className="w-full max-w-xl rounded-xl bg-card border border-border shadow-xl">
-            <div className="flex items-center justify-between px-6 py-5 border-b border-border">
-              <div>
-                <h2 className="text-lg font-semibold text-foreground">Booking Details</h2>
-                <p className="text-sm text-muted-foreground mt-0.5">Review and contact this client.</p>
-              </div>
-              <button onClick={() => setSelected(null)} className="p-1.5 rounded-lg text-muted-foreground hover:bg-muted transition-colors">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="p-6 grid grid-cols-2 gap-4">
-              {[
-                { label: 'Property',    value: selected.propertyId?.title ?? selected.propertyTitle ?? 'N/A' },
-                { label: 'Status',      value: selected.status },
-                { label: 'Client',      value: selected.userName ?? 'N/A' },
-                { label: 'Phone',       value: selected.userPhone ?? 'N/A' },
-                { label: 'Email',       value: selected.userEmail ?? 'N/A', wide: true },
-                { label: 'Appointment', value: `${fmtDate(selected.date ?? selected.createdAt)}${selected.timeSlot ? ` at ${selected.timeSlot}` : ''}` },
-              ].map(({ label, value, wide }) => (
-                <div key={label} className={`${wide ? 'col-span-2' : ''} rounded-lg bg-muted/40 px-4 py-3 border border-border/50`}>
-                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">{label}</p>
-                  <p className="text-sm font-medium text-foreground break-words">{value}</p>
+      {/* Details Modal */}
+      <AnimatePresence>
+        {selected && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSelected(null)}
+              className="absolute inset-0 bg-[#111111]/40 backdrop-blur-md"
+            />
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-2xl bg-white rounded-[40px] shadow-2xl overflow-hidden"
+            >
+              <div className="p-10 border-b border-[#f3f4f6] flex justify-between items-center bg-[#f9fafb]">
+                <div>
+                  <h2 className="text-2xl font-bold text-[#111111] tracking-tight">Enquiry <span className="text-[#9ca3af] italic font-medium">Dossier</span></h2>
+                  <p className="text-[10px] text-[#9ca3af] font-bold uppercase tracking-widest mt-1">Verification of intent & parameters</p>
                 </div>
-              ))}
-            </div>
-
-            <div className="px-6 pb-5 flex flex-wrap gap-3">
-              {selected.userPhone && (
-                <a href={`tel:${selected.userPhone}`}>
-                  <button
-                    type="button"
-                    onClick={() => markCalledMutation.mutate(selected._id)}
-                    disabled={markCalledMutation.isPending}
-                    className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors disabled:opacity-60"
-                    style={{ background: 'hsl(var(--primary))' }}
-                  >
-                    <PhoneCall className="h-4 w-4" />
-                    {markCalledMutation.isPending ? 'Calling…' : 'Call Client'}
-                  </button>
-                </a>
-              )}
-              {selected.userEmail && (
-                <button
-                  type="button"
-                  onClick={() => handleEmail(selected)}
-                  className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted transition-colors"
+                <button 
+                  onClick={() => setSelected(null)}
+                  className="w-12 h-12 rounded-full bg-white border border-[#f3f4f6] flex items-center justify-center text-[#111111] hover:bg-[#111111] hover:text-white transition-all shadow-sm"
                 >
-                  <Mail className="h-4 w-4" /> Email Client
+                  <X size={20} />
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted transition-colors"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+              </div>
 
+              <div className="p-10 grid grid-cols-2 gap-8">
+                {[
+                  { label: 'Subject Asset', value: selected.propertyId?.title ?? selected.propertyTitle ?? 'N/A', icon: Building2 },
+                  { label: 'Cycle Status', value: selected.status.toUpperCase(), icon: AlertCircle, color: STATUS_THEMES[selected.status].text },
+                  { label: 'Principal Identity', value: selected.userName ?? 'N/A', icon: User },
+                  { label: 'Comms Link', value: selected.userPhone ?? 'N/A', icon: Phone },
+                  { label: 'Digital Address', value: selected.userEmail ?? 'N/A', icon: Mail, wide: true },
+                  { label: 'Temporal Node', value: `${fmtDate(selected.date ?? selected.createdAt)}${selected.timeSlot ? ` @ ${selected.timeSlot}` : ''}`, icon: Clock, wide: true },
+                  { label: 'Contextual Notes', value: selected.notes || 'No supplementary context provided.', icon: MessageSquare, wide: true, subtle: true },
+                ].map(({ label, value, icon: Icon, wide, color, subtle }) => (
+                  <div key={label} className={`${wide ? 'col-span-2' : ''} space-y-2`}>
+                    <div className="flex items-center gap-2 text-[#9ca3af]">
+                      <Icon size={12} />
+                      <span className="text-[9px] font-bold uppercase tracking-widest">{label}</span>
+                    </div>
+                    <div className={`p-5 rounded-2xl bg-[#f9fafb] border border-[#f3f4f6] text-xs font-bold tracking-tight ${color || 'text-[#111111]'} ${subtle ? 'font-medium italic text-[#6b7280]' : ''}`}>
+                      {value}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="p-10 bg-[#f9fafb] flex gap-4">
+                {selected.userPhone && (
+                  <button
+                    onClick={() => {
+                      window.location.href = `tel:${selected.userPhone}`;
+                      markCalledMutation.mutate(selected._id);
+                    }}
+                    className="flex-1 h-14 bg-[#111111] text-white rounded-full text-[11px] font-bold tracking-widest flex items-center justify-center gap-3 shadow-lg shadow-black/10"
+                  >
+                    <PhoneCall size={16} /> ESTABLISH COMMS
+                  </button>
+                )}
+                <button
+                  onClick={() => handleEmail(selected)}
+                  className="flex-1 h-14 bg-white border border-[#f3f4f6] text-[#111111] rounded-full text-[11px] font-bold tracking-widest hover:bg-[#f9fafb] transition-all"
+                >
+                  DIGITAL DISPATCH
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Create Drawer */}
       <SlideDrawer
         open={drawerOpen}
         onClose={() => { setDrawerOpen(false); setForm({ propertyId: '', userName: '', userEmail: '', userPhone: '', date: '', timeSlot: '10:00 AM', notes: '' }); }}
-        title="New Booking"
-        subtitle="Schedule a manual property visit"
+        title="Manual Initialization"
+        subtitle="Creating a new logistics node in the registry"
       >
         <form
           onSubmit={e => { e.preventDefault(); createMutation.mutate(form); }}
-          className="space-y-4"
+          className="space-y-8"
         >
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-1.5">Property *</label>
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold text-[#9ca3af] uppercase tracking-widest ml-1">Objective Asset</label>
             <select
-              className="input-field"
-              value={form.propertyId}
-              onChange={e => setForm(f => ({ ...f, propertyId: e.target.value }))}
-              required
-            >
-              <option value="">Select a property</option>
-              {propertyList.map((p: any) => (
-                <option key={p._id} value={p._id}>{p.title} - ${p.price}</option>
-              ))}
-            </select>
+                className="w-full h-14 px-6 rounded-2xl bg-[#f9fafb] border border-transparent focus:bg-white focus:border-[#111111] outline-none text-sm font-medium transition-all"
+                value={form.propertyId}
+                onChange={e => setForm(f => ({ ...f, propertyId: e.target.value }))}
+                required
+              >
+                <option value="">SELECT TARGET ASSET...</option>
+                {propertyList.map((p: any) => (
+                  <option key={p._id} value={p._id}>{p.title.toUpperCase()} — ₹{(p.price / 100000).toFixed(1)}L</option>
+                ))}
+              </select>
           </div>
 
           {[
-            { label: 'Client Name', key: 'userName', icon: User, placeholder: 'e.g. John Doe', required: true },
-            { label: 'Email', key: 'userEmail', icon: Mail, placeholder: 'john@example.com', required: true },
-            { label: 'Phone', key: 'userPhone', icon: Phone, placeholder: '+91 98765 43210', required: true },
-          ].map(({ label, key, icon: Icon, placeholder, required }) => (
-            <div key={key}>
-              <label className="block text-sm font-medium text-foreground mb-1.5">{label}</label>
-              <div className="relative">
-                <Icon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <input
-                  className="input-field pl-10"
-                  placeholder={placeholder}
-                  value={(form as any)[key]}
-                  onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}
-                  required={required}
-                />
-              </div>
+            { label: 'Principal Identity', key: 'userName', icon: User, placeholder: 'E.G. ALEXANDER VANCE' },
+            { label: 'Digital Address', key: 'userEmail', icon: Mail, placeholder: 'E.G. VANCE@LUXE.IO' },
+            { label: 'Comms Link', key: 'userPhone', icon: Phone, placeholder: 'E.G. +91 99887 76655' },
+          ].map(({ label, key, icon: Icon, placeholder }) => (
+            <div key={key} className="space-y-2">
+                <label className="text-[10px] font-bold text-[#9ca3af] uppercase tracking-widest ml-1">{label}</label>
+                <div className="relative">
+                  <Icon className="absolute left-6 top-1/2 -translate-y-1/2 text-[#9ca3af]" size={16} />
+                  <input
+                    className="w-full h-14 pl-14 pr-6 rounded-2xl bg-[#f9fafb] border border-transparent focus:bg-white focus:border-[#111111] outline-none text-sm font-medium transition-all"
+                    placeholder={placeholder}
+                    value={(form as any)[key]}
+                    onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}
+                    required
+                  />
+                </div>
             </div>
           ))}
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-1.5">Date</label>
-              <div className="relative">
-                <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <div className="grid grid-cols-2 gap-6">
+            <div className="space-y-2">
+                <label className="text-[10px] font-bold text-[#9ca3af] uppercase tracking-widest ml-1">Temporal Node</label>
                 <input
-                  type="date"
-                  className="input-field pl-10"
-                  value={form.date}
-                  onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
-                  required
+                    type="date"
+                    className="w-full h-14 px-6 rounded-2xl bg-[#f9fafb] border border-transparent focus:bg-white focus:border-[#111111] outline-none text-sm font-medium transition-all"
+                    value={form.date}
+                    onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
+                    required
                 />
-              </div>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-1.5">Time Slot</label>
-              <div className="relative">
-                <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <div className="space-y-2">
+                <label className="text-[10px] font-bold text-[#9ca3af] uppercase tracking-widest ml-1">Time Slot</label>
                 <select
-                  className="input-field pl-10"
-                  value={form.timeSlot}
-                  onChange={e => setForm(f => ({ ...f, timeSlot: e.target.value }))}
+                    className="w-full h-14 px-6 rounded-2xl bg-[#f9fafb] border border-transparent focus:bg-white focus:border-[#111111] outline-none text-sm font-medium transition-all"
+                    value={form.timeSlot}
+                    onChange={e => setForm(f => ({ ...f, timeSlot: e.target.value }))}
                 >
-                  {['09:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '01:00 PM', '02:00 PM', '03:00 PM', '04:00 PM', '05:00 PM', '06:00 PM'].map(t => (
+                    {['09:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '01:00 PM', '02:00 PM', '03:00 PM', '04:00 PM', '05:00 PM', '06:00 PM'].map(t => (
                     <option key={t} value={t}>{t}</option>
-                  ))}
+                    ))}
                 </select>
-              </div>
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-1.5">Notes (Optional)</label>
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold text-[#9ca3af] uppercase tracking-widest ml-1">Contextual Brief (Optional)</label>
             <textarea
-              className="input-field min-h-[100px] resize-none"
-              placeholder="Any specific requirements or instructions..."
+              className="w-full h-32 p-6 rounded-2xl bg-[#f9fafb] border border-transparent focus:bg-white focus:border-[#111111] outline-none text-sm font-medium transition-all resize-none"
+              placeholder="SPECIFIC ASSET REQUIREMENTS..."
               value={form.notes}
               onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
             />
           </div>
 
-          <div className="flex gap-3 pt-4">
+          <div className="pt-10 flex gap-4 border-t border-[#f3f4f6]">
+            <button type="button" onClick={() => setDrawerOpen(false)} className="flex-1 h-14 rounded-full bg-[#f9fafb] text-[#111111] text-[11px] font-bold uppercase tracking-widest">Cancel</button>
             <button
-              type="button"
-              onClick={() => { setDrawerOpen(false); setForm({ propertyId: '', userName: '', userEmail: '', userPhone: '', date: '', timeSlot: '10:00 AM', notes: '' }); }}
-              className="flex-1 btn-outline rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted transition-colors"
-            >Cancel</button>
-            <button
-              type="submit"
-              disabled={createMutation.isPending}
-              className="flex-1 rounded-lg px-4 py-2.5 text-sm font-medium text-white transition-colors disabled:opacity-60"
-              style={{ background: 'hsl(var(--primary))' }}
+                type="submit"
+                disabled={createMutation.isPending}
+                className="flex-[2] h-14 rounded-full bg-[#111111] text-white text-[11px] font-bold uppercase tracking-widest shadow-lg shadow-black/10 flex items-center justify-center gap-3"
             >
-              {createMutation.isPending ? 'Scheduling…' : 'Schedule Visit'}
+                {createMutation.isPending ? <Loader2 className="animate-spin" /> : <Plus size={16} />} COMMIT ENQUIRY
             </button>
           </div>
         </form>
