@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Menu, X, LogOut, ArrowRight } from "lucide-react";
+import { Menu, X, LogOut, ArrowRight, UserCircle } from "lucide-react";
 import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
 import { useAuth } from "@/components/AuthContext";
 import { useUserAuth } from "@/components/UserAuthContext";
@@ -75,31 +75,49 @@ const Navbar = () => {
           <div className="flex items-center gap-4 shrink-0">
             <div className="hidden lg:flex items-center gap-6">
               {userAuth ? (
-                <div className="flex items-center gap-4">
-                  <span className="font-body text-xs text-[#8A8578]">
-                    {user?.name?.split(" ")[0]}
-                  </span>
-                  <button
-                    onClick={handleLogout}
-                    className="text-[#8A8578] hover:text-[#C9A96E] transition-colors"
+                <div className="flex items-center gap-6">
+                  <Link
+                    to="/customer/dashboard"
+                    className="flex items-center gap-2 font-body text-[12px] font-500 text-[#C9A96E] hover:text-[#F5F0E8] transition-colors uppercase tracking-wider"
                   >
-                    <LogOut size={14} />
-                  </button>
+                    <UserCircle size={16} />
+                    Portal
+                  </Link>
+                  <div className="flex items-center gap-4 border-l border-white/10 pl-6">
+                    <span className="font-body text-xs text-[#8A8578]">
+                      {user?.name?.split(" ")[0]}
+                    </span>
+                    <button
+                      onClick={handleLogout}
+                      className="text-[#8A8578] hover:text-[#C9A96E] transition-colors"
+                    >
+                      <LogOut size={14} />
+                    </button>
+                  </div>
                 </div>
               ) : adminAuth ? (
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-6">
                   <Link
-                    to="/admin/dashboard"
-                    className="btn-secondary !py-2 !px-5 !text-[11px] !rounded-full"
+                    to={adminAuth && user?.role === 'superadmin' ? '/admin/approvals/profile' : '/admin/profile'}
+                    className="flex items-center gap-2 font-body text-[12px] font-500 text-[#C9A96E] hover:text-[#F5F0E8] transition-colors uppercase tracking-wider"
                   >
-                    Workspace
+                    <UserCircle size={16} />
+                    Account
                   </Link>
-                  <button
-                    onClick={handleLogout}
-                    className="text-[#8A8578] hover:text-[#C9A96E] transition-colors"
-                  >
-                    <LogOut size={14} />
-                  </button>
+                  <div className="flex items-center gap-4 border-l border-white/10 pl-6">
+                    <Link
+                      to="/admin/dashboard"
+                      className="btn-secondary !py-2 !px-5 !text-[11px] !rounded-full"
+                    >
+                      Workspace
+                    </Link>
+                    <button
+                      onClick={handleLogout}
+                      className="text-[#8A8578] hover:text-[#C9A96E] transition-colors"
+                    >
+                      <LogOut size={14} />
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <Link
@@ -173,13 +191,23 @@ const Navbar = () => {
                     <ArrowRight size={16} />
                   </Link>
                 ) : (
-                  <button
-                    onClick={handleLogout}
-                    className="font-body text-sm text-[#8A8578] flex items-center gap-3"
-                  >
-                    <LogOut size={16} />
-                    Sign Out
-                  </button>
+                  <div className="flex flex-col items-center gap-6">
+                    <Link
+                      to={userAuth ? "/customer/dashboard" : "/admin/dashboard"}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="btn-secondary !rounded-full"
+                    >
+                      Access Portal
+                      <UserCircle size={18} />
+                    </Link>
+                    <button
+                      onClick={handleLogout}
+                      className="font-body text-sm text-[#8A8578] flex items-center gap-3 uppercase tracking-[0.2em]"
+                    >
+                      <LogOut size={16} />
+                      Terminate Session
+                    </button>
+                  </div>
                 )}
               </motion.div>
             </div>

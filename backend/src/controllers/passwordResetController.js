@@ -1,4 +1,5 @@
 import User from '../models/User.js';
+import Admin from '../models/Admin.js';
 import ResetToken from '../models/ResetToken.js';
 import { sendPasswordResetEmail } from '../services/emailService.js';
 import crypto from 'crypto';
@@ -16,7 +17,16 @@ export const forgotPasswordHandler = async (req, res) => {
     }
 
     // Find user
-    const { account: user, ambiguous } = await resolveUniqueAccountByEmail(User, email);
+    let { account, ambiguous } = await resolveUniqueAccountByEmail(User, email);
+
+    if (!account) {
+      const adminLookup = await resolveUniqueAccountByEmail(Admin, email);
+      account = adminLookup.account;
+      ambiguous = adminLookup.ambiguous;
+    }
+
+    const user = account; 
+
     if (!user || ambiguous) {
       // For security, don't reveal if email exists
       return res.status(200).json({
@@ -112,7 +122,16 @@ export const resetPasswordHandler = async (req, res) => {
     }
 
     // Find user
-    const { account: user, ambiguous } = await resolveUniqueAccountByEmail(User, email);
+    let { account, ambiguous } = await resolveUniqueAccountByEmail(User, email);
+
+    if (!account) {
+      const adminLookup = await resolveUniqueAccountByEmail(Admin, email);
+      account = adminLookup.account;
+      ambiguous = adminLookup.ambiguous;
+    }
+
+    const user = account; 
+
     if (!user || ambiguous) {
       return res.status(400).json({ message: 'Invalid reset request' });
     }
@@ -224,9 +243,17 @@ export const validateResetTokenHandler = async (req, res) => {
     }
 
     const { account: user, ambiguous } = await resolveUniqueAccountByEmail(User, email);
-    if (!user || ambiguous) {
+    let account = user;
+
+    if (!account) {
+      const adminLookup = await resolveUniqueAccountByEmail(Admin, email);
+      account = adminLookup.account;
+    }
+
+    if (!account || ambiguous) {
       return res.status(400).json({ message: 'Invalid reset request' });
     }
+
 
     const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
 

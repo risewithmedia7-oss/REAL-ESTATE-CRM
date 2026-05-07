@@ -9,7 +9,8 @@ import {
   Users, 
   Building2, 
   UserCircle, 
-  Menu 
+  Menu,
+  UserCircle2
 } from 'lucide-react';
 import AdminSidebar from '@/components/AdminSidebar';
 import { NotificationCenter } from '@/components/NotificationCenter';
@@ -97,6 +98,14 @@ const AdminLayout = () => {
                 </div>
               )}
             </div>
+            
+            <Link 
+              to={admin?.role === 'superadmin' ? '/admin/approvals/profile' : '/admin/profile'} 
+              className="text-[#8A8578] hover:text-[#C9A96E] transition-colors p-1"
+              title="My Account"
+            >
+              <UserCircle2 size={20} />
+            </Link>
             <button onClick={handleLogout} className="text-[#8A8578] hover:text-[#1E2235] transition-colors p-1">
               <LogOut size={18} />
             </button>

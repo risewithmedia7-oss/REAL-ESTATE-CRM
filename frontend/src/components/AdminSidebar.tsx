@@ -12,6 +12,7 @@ import {
   CheckSquare,
   FileDown,
   Settings,
+  Fingerprint
 } from 'lucide-react';
 import { useAuth } from '@/components/AuthContext';
 
@@ -72,19 +73,35 @@ export default function AdminSidebar() {
             </Link>
           );
         })}
+        
+        {admin?.role === 'superadmin' && (
+          <div className="mt-4 pt-4 border-t border-[rgba(201,169,110,0.15)]">
+            <Link
+              to="/admin/approvals/identities"
+              className={`sidebar-nav-item ${isActive('/admin/approvals/identities') ? 'active' : ''}`}
+            >
+              <Fingerprint size={16} className={isActive('/admin/approvals/identities') ? 'text-accent' : ''} />
+              <span className="text-accent font-bold">Identity Vault</span>
+            </Link>
+          </div>
+        )}
       </nav>
 
-      {/* Profile */}
+      {/* Profile / Account Node */}
       <div className="mt-auto pt-6 border-t border-[rgba(201,169,110,0.15)]">
-        <Link to="/admin/profile" className="flex items-center gap-3 group">
-          <div className="w-9 h-9 bg-white border border-[rgba(201,169,110,0.3)] flex items-center justify-center">
-            <span className="font-body text-[10px] font-500 text-[#C9A96E]">{initials}</span>
+        <Link 
+          to={admin?.role === 'superadmin' ? '/admin/approvals/profile' : '/admin/profile'} 
+          className="flex items-center gap-3 group px-2 py-3 rounded-xl hover:bg-[#C9A96E]/5 transition-all duration-300"
+        >
+          <div className="w-10 h-10 bg-white border border-[rgba(201,169,110,0.3)] flex items-center justify-center rounded-lg shadow-sm group-hover:border-[#C9A96E]/50 transition-all">
+            <span className="font-body text-[11px] font-bold text-[#C9A96E]">{initials}</span>
           </div>
-          <div>
-            <p className="font-body text-[12px] font-500 text-[#1E2235] group-hover:text-[#C9A96E] transition-colors">
-              {admin?.name || 'Admin'}
+          <div className="flex-1 min-w-0">
+            <p className="font-body text-[13px] font-semibold text-[#1E2235] group-hover:text-[#C9A96E] transition-colors truncate">
+              {admin?.name || 'Authorized User'}
             </p>
-            <p className="font-body text-[10px] text-[#8A8578]">
+            <p className="font-body text-[9px] text-[#8A8578] uppercase tracking-widest flex items-center gap-1.5">
+              <span className={`w-1 h-1 rounded-full ${admin?.role === 'superadmin' ? 'bg-accent' : 'bg-emerald-500'}`} />
               {admin?.role || 'Manager'}
             </p>
           </div>

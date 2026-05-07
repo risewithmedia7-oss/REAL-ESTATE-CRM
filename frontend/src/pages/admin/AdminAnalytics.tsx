@@ -23,7 +23,7 @@ import {
 import { queryKeys } from "@/utils/queryConfig";
 import { useCompanyId } from "@/hooks/useCompanyId";
 import { analyticsAPI } from "@/lib/api";
-import { WonderStatCard } from "@/components/WonderCRM";
+import { WonderStatCard, WonderCounter } from "@/components/WonderCRM";
 
 interface AnalyticsData {
   monthlyRevenue: Array<{ month: string; revenue: number }>;
@@ -79,30 +79,26 @@ export default function AdminAnalytics() {
     <div className="space-y-10 pb-20">
       
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 pt-4">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#111111]/5 rounded-full mb-4 border border-[#111111]/5">
-            <Activity size={12} className="text-[#111111]" />
-            <span className="text-[10px] font-bold text-[#111111] uppercase tracking-wider">Performance Audit</span>
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-12 pt-8 pb-4">
+        <div className="max-w-2xl">
+          <div className="inline-flex items-center gap-3 px-4 py-1.5 bg-[#C9A96E]/10 rounded-full mb-6 border border-[#C9A96E]/20">
+            <Activity size={14} className="text-[#C9A96E] animate-pulse" />
+            <span className="text-[10px] font-bold text-[#C9A96E] uppercase tracking-[0.2em]">Institutional Engine</span>
           </div>
-          <h1 className="text-4xl font-semibold text-[#111111] tracking-tight mb-2">
-            Institutional <span className="text-[#9ca3af] font-medium italic">Intelligence</span>
+          <h1 className="text-5xl md:text-6xl font-display text-[#1E2235] tracking-tight mb-4 leading-[1.05]">
+            Portfolio <span className="text-[#8A8578] font-light italic">Intelligence</span>
           </h1>
-          <p className="text-sm text-[#6b7280] font-medium uppercase tracking-[0.1em]">
-            Real-time metric synthesis for strategic decisioning
+          <p className="text-base text-[#8A8578] font-body leading-relaxed max-w-xl">
+            Synthesizing real-time capital trajectories and advisor performance nodes into a singular strategic dashboard.
           </p>
         </div>
         
-        <div className="flex p-1.5 bg-[#f9fafb] border border-[#f3f4f6] rounded-full">
+        <div className="period-toggle-premium self-start lg:self-end">
           {(["month", "quarter", "year"] as const).map((value) => (
             <button
               key={value}
               onClick={() => setPeriod(value)}
-              className={`h-11 px-8 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all duration-300 ${
-                period === value 
-                  ? "bg-white shadow-md text-[#111111] border border-[#f3f4f6]" 
-                  : "text-[#9ca3af] hover:text-[#111111]"
-              }`}
+              className={`period-btn ${period === value ? "active" : ""}`}
             >
               {value}
             </button>
@@ -111,24 +107,41 @@ export default function AdminAnalytics() {
       </div>
 
       {/* KPI Section */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
         {[
           { label: 'Total Revenue', value: `Rs ${((analytics.summary?.totalRevenue || 0) / 10000000).toFixed(2)}Cr`, counterTo: (analytics.summary?.totalRevenue || 0) / 10000000, prefix: 'Rs ', suffix: 'Cr', decimals: 2, icon: Landmark },
           { label: 'Avg Deal Size', value: `Rs ${((analytics.summary?.avgDealValue || 0) / 100000).toFixed(1)}L`, counterTo: (analytics.summary?.avgDealValue || 0) / 100000, prefix: 'Rs ', suffix: 'L', decimals: 1, icon: Target },
-          { label: 'Conversion Delta', value: `${analytics.summary?.conversionRate || 0}%`, counterTo: analytics.summary?.conversionRate || 0, suffix: '%', decimals: 0, icon: Layers },
+          { label: 'Conversion Delta', value: `${analytics.summary?.conversionRate || 0}%`, counterTo: analytics.summary?.conversionRate || 0, suffix: '%', decimals: 0, icon: Activity },
           { label: 'Active Personnel', value: analytics.summary?.activeAgents || 0, counterTo: analytics.summary?.activeAgents || 0, icon: Users },
         ].map((stat, i) => (
-          <WonderStatCard
+          <motion.div
             key={stat.label}
-            label={stat.label}
-            value={stat.value}
-            counterTo={stat.counterTo}
-            prefix={stat.prefix}
-            suffix={stat.suffix}
-            decimals={stat.decimals}
-            icon={stat.icon}
-            index={i}
-          />
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.1 }}
+            className="metric-node-premium"
+          >
+             <div className="flex items-center justify-between mb-8">
+                <div className="w-12 h-12 rounded-2xl bg-[#F5F0E8] border border-[rgba(201,169,110,0.15)] flex items-center justify-center text-[#C9A96E]">
+                   <stat.icon size={22} strokeWidth={1.5} />
+                </div>
+                <span className="text-[10px] font-bold text-[#8A8578] uppercase tracking-[0.3em]">0{i+1}</span>
+             </div>
+             <p className="text-[11px] font-bold text-[#8A8578] uppercase tracking-[0.2em] mb-2">{stat.label}</p>
+             <div className="text-4xl font-display text-[#1E2235]">
+                <WonderCounter
+                  value={stat.value}
+                  to={stat.counterTo}
+                  prefix={stat.prefix}
+                  suffix={stat.suffix}
+                  decimals={stat.decimals}
+                />
+             </div>
+             <div className="mt-6 flex items-center gap-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span className="text-[9px] font-bold text-[#8A8578] uppercase tracking-widest">Active Metric Pool</span>
+             </div>
+          </motion.div>
         ))}
       </div>
 
@@ -138,28 +151,52 @@ export default function AdminAnalytics() {
         <motion.div
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="bg-white border border-[#f3f4f6] rounded-[32px] shadow-sm p-10 flex flex-col"
+          className="glass-card p-10 flex flex-col"
         >
-          <div className="flex items-center justify-between mb-10">
+          <div className="flex items-center justify-between mb-12">
             <div>
-              <h3 className="text-xl font-bold text-[#111111] tracking-tight">Revenue Velocity</h3>
-              <p className="text-[10px] text-[#9ca3af] font-bold uppercase tracking-widest mt-1">Capital flow trajectory</p>
+              <h3 className="text-2xl font-display text-[#1E2235] tracking-tight">Revenue Velocity</h3>
+              <p className="text-[10px] text-[#8A8578] font-bold uppercase tracking-[0.2em] mt-1">Capital trajectory audit</p>
             </div>
-            <div className="h-10 w-10 rounded-full bg-[#f9fafb] border border-[#f3f4f6] flex items-center justify-center text-[#111111]">
-                <TrendingUp size={18} />
+            <div className="h-12 w-12 rounded-2xl bg-white border border-[rgba(201,169,110,0.15)] shadow-sm flex items-center justify-center text-[#C9A96E]">
+                <TrendingUp size={22} strokeWidth={1.5} />
             </div>
           </div>
-          <div className="h-[350px] w-full">
+          <div className="h-[380px] w-full pr-4">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={analytics.monthlyRevenue}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ded8ce" />
-                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#8A8780", fontSize: 10, fontWeight: "bold" }} dy={10} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: "#8A8780", fontSize: 10, fontWeight: "bold" }} />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: "#F9F8F3", border: "1px solid #ded8ce", borderRadius: "12px", boxShadow: "0 12px 28px rgba(28, 28, 28, 0.08)" }}
-                  itemStyle={{ color: "#1C1C1C", fontWeight: "bold", fontSize: "12px" }}
+                <defs>
+                  <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#C9A96E" stopOpacity={0.2}/>
+                    <stop offset="95%" stopColor="#C9A96E" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="rgba(201,169,110,0.1)" />
+                <XAxis 
+                  dataKey="month" 
+                  axisLine={false} 
+                  tickLine={false} 
+                  tick={{ fill: "#8A8578", fontSize: 11, fontWeight: "500" }} 
+                  dy={15} 
                 />
-                <Area type="monotone" dataKey="revenue" stroke="#C8742A" strokeWidth={3} fill="#C8742A" fillOpacity={0.08} />
+                <YAxis 
+                  axisLine={false} 
+                  tickLine={false} 
+                  tick={{ fill: "#8A8578", fontSize: 11, fontWeight: "500" }} 
+                />
+                <Tooltip 
+                  contentStyle={{ backgroundColor: "#FFFFFF", border: "1px solid rgba(201,169,110,0.2)", borderRadius: "16px", boxShadow: "0 15px 35px rgba(30, 34, 53, 0.08)", padding: "12px 16px" }}
+                  itemStyle={{ color: "#1E2235", fontWeight: "bold", fontSize: "13px" }}
+                  cursor={{ stroke: '#C9A96E', strokeWidth: 1 }}
+                />
+                <Area 
+                  type="monotone" 
+                  dataKey="revenue" 
+                  stroke="#C9A96E" 
+                  strokeWidth={3} 
+                  fillOpacity={1} 
+                  fill="url(#colorRev)" 
+                />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -169,27 +206,27 @@ export default function AdminAnalytics() {
         <motion.div
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="bg-white border border-[#f3f4f6] rounded-[32px] shadow-sm p-10 flex flex-col"
+          className="glass-card p-10 flex flex-col"
         >
-          <div className="flex items-center justify-between mb-10">
+          <div className="flex items-center justify-between mb-12">
             <div>
-              <h3 className="text-xl font-bold text-[#111111] tracking-tight">Asset Distribution</h3>
-              <p className="text-[10px] text-[#9ca3af] font-bold uppercase tracking-widest mt-1">Portfolio typology</p>
+              <h3 className="text-2xl font-display text-[#1E2235] tracking-tight">Portfolio Density</h3>
+              <p className="text-[10px] text-[#8A8578] font-bold uppercase tracking-[0.2em] mt-1">Asset typology audit</p>
             </div>
-            <div className="h-10 w-10 rounded-full bg-[#f9fafb] border border-[#f3f4f6] flex items-center justify-center text-[#111111]">
-                <PieIcon size={18} />
+            <div className="h-12 w-12 rounded-2xl bg-white border border-[rgba(201,169,110,0.15)] shadow-sm flex items-center justify-center text-[#C9A96E]">
+                <PieIcon size={22} strokeWidth={1.5} />
             </div>
           </div>
-          <div className="h-[350px] flex items-center justify-center">
+          <div className="h-[380px] flex items-center justify-center">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={analytics.propertyTypes}
                   cx="50%"
                   cy="50%"
-                  innerRadius={80}
-                  outerRadius={120}
-                  paddingAngle={8}
+                  innerRadius={100}
+                  outerRadius={140}
+                  paddingAngle={10}
                   dataKey="count"
                   nameKey="type"
                 >
@@ -198,8 +235,8 @@ export default function AdminAnalytics() {
                   ))}
                 </Pie>
                 <Tooltip 
-                  contentStyle={{ backgroundColor: "#F9F8F3", border: "1px solid #ded8ce", borderRadius: "12px", boxShadow: "0 12px 28px rgba(28, 28, 28, 0.08)" }}
-                  itemStyle={{ fontWeight: "bold", fontSize: "12px" }}
+                  contentStyle={{ backgroundColor: "#FFFFFF", border: "1px solid rgba(201,169,110,0.2)", borderRadius: "16px", boxShadow: "0 15px 35px rgba(30, 34, 53, 0.08)" }}
+                  itemStyle={{ fontWeight: "bold", fontSize: "13px" }}
                 />
               </PieChart>
             </ResponsiveContainer>
@@ -210,56 +247,56 @@ export default function AdminAnalytics() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-white border border-[#f3f4f6] rounded-[40px] shadow-sm p-12 lg:col-span-2 overflow-hidden relative group"
+          className="glass-card p-12 lg:col-span-2 overflow-hidden relative group"
         >
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-12">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-16">
                 <div className="max-w-xs">
-                    <div className="w-14 h-14 rounded-2xl bg-[#f9fafb] flex items-center justify-center mb-8 border border-[#f3f4f6] text-[#111111]">
-                        <Users size={24} />
+                    <div className="w-16 h-16 rounded-2xl bg-[#F5F0E8] flex items-center justify-center mb-10 border border-[rgba(201,169,110,0.15)] text-[#C9A96E]">
+                        <Users size={28} strokeWidth={1.5} />
                     </div>
-                    <h3 className="text-3xl font-bold tracking-tight mb-4 leading-tight text-[#111111]">Advisor Efficiency</h3>
-                    <p className="text-sm text-[#6b7280] leading-relaxed font-medium">
-                        Institutional revenue aggregation segmented by advisor performance nodes.
+                    <h3 className="text-3xl font-display tracking-tight mb-4 leading-tight text-[#1E2235]">Advisor Efficiency</h3>
+                    <p className="text-sm text-[#8A8578] leading-relaxed font-body">
+                        Institutional revenue aggregation segmented by strategic advisor performance nodes.
                     </p>
-                    <div className="mt-12 space-y-6">
+                    <div className="mt-12 space-y-8">
                         {analytics.agentPerformance.slice(0, 3).map((agent, i) => (
                             <div key={agent.name} className="flex items-center justify-between group/agent">
                                 <div className="flex items-center gap-4">
-                                    <div className="text-[10px] font-bold text-[#9ca3af] tracking-widest">0{i+1}</div>
-                                    <span className="text-sm font-bold tracking-tight text-[#111111] transition-colors">{agent.name}</span>
+                                    <div className="text-[10px] font-bold text-[#C9A96E] tracking-[0.3em]">0{i+1}</div>
+                                    <span className="text-sm font-bold tracking-tight text-[#1E2235] uppercase">{agent.name}</span>
                                 </div>
-                                <span className="text-xs font-bold text-[#6b7280]">Rs {(agent.revenue / 100000).toFixed(0)}L</span>
+                                <span className="text-xs font-bold text-[#8A8578] font-mono tracking-tighter">Rs {(agent.revenue / 100000).toFixed(0)}L</span>
                             </div>
                         ))}
                     </div>
                 </div>
 
-                <div className="flex-1 h-[400px] w-full min-w-0">
+                <div className="flex-1 h-[450px] w-full min-w-0 pr-4">
                     <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={analytics.agentPerformance} margin={{ top: 20, right: 20, left: 20, bottom: 20 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ded8ce" />
+                        <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="rgba(201,169,110,0.1)" />
                         <XAxis 
                             dataKey="name" 
                             axisLine={false} 
                             tickLine={false} 
-                            tick={{ fill: "#8A8780", fontSize: 10, fontWeight: "bold" }} 
-                            dy={10}
+                            tick={{ fill: "#8A8578", fontSize: 11, fontWeight: "500" }} 
+                            dy={15}
                         />
                         <YAxis 
                             axisLine={false} 
                             tickLine={false} 
-                            tick={{ fill: "#8A8780", fontSize: 10, fontWeight: "bold" }} 
+                            tick={{ fill: "#8A8578", fontSize: 11, fontWeight: "500" }} 
                         />
                         <Tooltip 
-                            cursor={{ fill: 'rgba(200,116,42,0.08)' }}
-                            contentStyle={{ backgroundColor: "#F9F8F3", border: "1px solid #ded8ce", borderRadius: "12px", boxShadow: "0 12px 28px rgba(28, 28, 28, 0.08)" }}
-                            itemStyle={{ color: "#1C1C1C", fontWeight: "bold" }}
+                            cursor={{ fill: 'rgba(201,169,110,0.05)' }}
+                            contentStyle={{ backgroundColor: "#FFFFFF", border: "1px solid rgba(201,169,110,0.2)", borderRadius: "16px", boxShadow: "0 15px 35px rgba(30, 34, 53, 0.08)" }}
+                            itemStyle={{ color: "#1E2235", fontWeight: "bold" }}
                         />
                         <Bar 
                             dataKey="revenue" 
-                            fill="#C8742A" 
-                            radius={[8, 8, 0, 0]} 
-                            barSize={40}
+                            fill="#C9A96E" 
+                            radius={[12, 12, 0, 0]} 
+                            barSize={48}
                             animationDuration={1500}
                         />
                     </BarChart>

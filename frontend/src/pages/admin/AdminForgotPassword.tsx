@@ -3,7 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { useToast } from "@/components/ui/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import { Mail, ChevronLeft, ArrowRight, Loader2, ShieldAlert, CheckCircle } from "lucide-react";
-import axios from "axios";
+import { passwordAPI } from "@/lib/api";
 
 export default function AdminForgotPassword() {
   const [email, setEmail] = useState("");
@@ -16,20 +16,15 @@ export default function AdminForgotPassword() {
     setLoading(true);
 
     try {
-      await axios.post("http://localhost:5000/api/password/forgot-password", {
-        email,
-      });
+      await passwordAPI.forgotPassword(email);
 
       setSubmitted(true);
       toast({
         title: "Instructions Sent",
         description: "Recovery instructions have been sent to your email.",
       });
-    } catch (error: unknown) {
-      const errorMessage =
-        axios.isAxiosError(error) && error.response?.data?.message
-          ? error.response.data.message
-          : "Could not process request. Please try again later.";
+    } catch (error: any) {
+      const errorMessage = error.response?.data?.message || "Could not process request. Please try again later.";
 
       toast({
         title: "Request Failed",

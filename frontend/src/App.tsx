@@ -55,6 +55,11 @@ const AdminAutomation   = lazy(() => import('./pages/admin/AdminAutomation'));
 const CustomerLayout     = lazy(() => import('./pages/customer/CustomerLayout'));
 const CustomerDashboard  = lazy(() => import('./pages/customer/CustomerDashboard'));
 const CustomerProperties = lazy(() => import('./pages/customer/CustomerProperties'));
+const CustomerProfile    = lazy(() => import('./pages/customer/CustomerProfile'));
+
+// Lazy load superadmin pages
+const SuperAdminProfile = lazy(() => import('./pages/superadmin/SuperAdminProfile'));
+const SuperAdminIdentities = lazy(() => import('./pages/superadmin/SuperAdminIdentities'));
 
 const queryClient = createQueryClient();
 
@@ -123,6 +128,9 @@ const App = () => (
                       <Route path="profile"       element={<Suspense fallback={<Fallback />}><AdminProfile /></Suspense>} />
                       <Route path="settings"      element={<Suspense fallback={<Fallback />}><AdminProfile /></Suspense>} />
                       <Route path="automation"    element={<Suspense fallback={<Fallback />}><AdminAutomation /></Suspense>} />
+                      <Route path="approvals"     element={<Suspense fallback={<Fallback />}><SuperAdminDashboard /></Suspense>} />
+                      <Route path="approvals/profile" element={<Suspense fallback={<Fallback />}><SuperAdminProfile /></Suspense>} />
+                      <Route path="approvals/identities" element={<Suspense fallback={<Fallback />}><SuperAdminIdentities /></Suspense>} />
                     </Route>
 
                     {/* Customer Portal (protected) */}
@@ -132,6 +140,7 @@ const App = () => (
                     >
                       <Route path="dashboard"  element={<Suspense fallback={<Fallback />}><CustomerDashboard /></Suspense>} />
                       <Route path="properties" element={<Suspense fallback={<Fallback />}><CustomerProperties /></Suspense>} />
+                      <Route path="profile"    element={<Suspense fallback={<Fallback />}><CustomerProfile /></Suspense>} />
                     </Route>
 
                     <Route path="*" element={<NotFound />} />

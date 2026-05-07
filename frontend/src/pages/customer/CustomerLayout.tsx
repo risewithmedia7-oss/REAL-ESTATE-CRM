@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { 
-  LogOut, Menu, X, LayoutDashboard, 
-  Home, Heart, Calendar, FileText, Bell, ChevronDown
+  LogOut, Menu, LayoutDashboard, 
+  Home, Heart, Calendar, FileText, Bell, ChevronDown, UserCircle2
 } from 'lucide-react';
-import { authAPI } from '@/lib/api';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useUserAuth } from '@/components/UserAuthContext';
 
 const NAV_ITEMS = [
   { name: 'Dashboard',   to: '/customer/dashboard',   icon: LayoutDashboard },
@@ -13,22 +13,22 @@ const NAV_ITEMS = [
   { name: 'Saved',       to: '/customer/saved',       icon: Heart },
   { name: 'Site Visits', to: '/customer/visits',      icon: Calendar },
   { name: 'Documents',   to: '/customer/documents',   icon: FileText },
+  { name: 'My Account',  to: '/customer/profile',     icon: UserCircle2 },
 ];
 
 export default function CustomerLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
+  const { user, logout } = useUserAuth();
 
-  const handleLogout = async () => {
-    try {
-      await authAPI.logout();
-    } catch (e) {
-      console.error(e);
-    }
-    localStorage.removeItem('auth_token');
-    localStorage.removeItem('user_role');
+  const handleLogout = () => {
+    logout();
     navigate('/login');
   };
+
+  const displayName = user?.name || 'User';
+  const initials = displayName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2);
+  const role = user?.role || 'Client';
 
   return (
     <div className="flex h-screen overflow-hidden bg-transparent font-sans">
@@ -105,16 +105,19 @@ export default function CustomerLayout() {
             <button className="w-12 h-12 rounded-full bg-white border border-[#f3f4f6] flex items-center justify-center text-[#6b7280] hover:text-[#111111] transition-all shadow-sm">
                <Bell size={20} strokeWidth={2} />
             </button>
-            <div className="flex items-center gap-3 cursor-pointer pl-2 bg-white border border-[#f3f4f6] rounded-full p-1.5 pr-4 shadow-sm hover:shadow-md transition-all">
+            <NavLink
+              to="/customer/profile"
+              className="flex items-center gap-3 pl-2 bg-white border border-[#f3f4f6] rounded-full p-1.5 pr-4 shadow-sm hover:shadow-md transition-all"
+            >
               <div className="w-9 h-9 rounded-full bg-[#111111] flex items-center justify-center text-white font-bold text-xs">
-                SL
+                {initials}
               </div>
               <div className="flex flex-col text-left">
-                <p className="text-[13px] font-semibold text-[#111111] leading-tight">Sarah L.</p>
-                <p className="text-[10px] text-[#6b7280] font-medium leading-tight">Client</p>
+                <p className="text-[13px] font-semibold text-[#111111] leading-tight">{displayName}</p>
+                <p className="text-[10px] text-[#6b7280] font-medium leading-tight capitalize">{role}</p>
               </div>
               <ChevronDown size={14} className="text-[#9ca3af] ml-1" />
-            </div>
+            </NavLink>
           </div>
         </header>
 

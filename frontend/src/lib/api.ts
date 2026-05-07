@@ -273,6 +273,8 @@ export const superadminAPI = {
   getCompanies: () => apiClient.get('/superadmin/companies'),
   approveCompany: (id: string) => apiClient.patch(`/superadmin/companies/${id}/approve`),
   rejectCompany: (id: string) => apiClient.patch(`/superadmin/companies/${id}/reject`),
+  getIdentities: () => apiClient.get('/superadmin/identities'),
+  deleteIdentity: (id: string, type: string) => apiClient.delete(`/superadmin/identities/${id}`, { params: { type } }),
 };
 
 // Global Search API

@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { useToast } from "@/components/ui/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import { Lock, ChevronLeft, ArrowRight, Loader2, ShieldCheck, CheckCircle, AlertCircle } from "lucide-react";
-import axios from "axios";
+import { passwordAPI } from "@/lib/api";
 
 export default function AdminResetPassword() {
   const [searchParams] = useSearchParams();
@@ -32,12 +32,7 @@ export default function AdminResetPassword() {
     setLoading(true);
 
     try {
-      await axios.post("http://localhost:5000/api/password/reset-password", {
-        token,
-        email,
-        newPassword,
-        confirmPassword,
-      });
+      await passwordAPI.resetPassword(token!, email!, newPassword, confirmPassword);
 
       setSubmitted(true);
       toast({
@@ -48,11 +43,8 @@ export default function AdminResetPassword() {
       setTimeout(() => {
         navigate("/admin/login");
       }, 3000);
-    } catch (error: unknown) {
-      const errorMessage =
-        axios.isAxiosError(error) && error.response?.data?.message
-          ? error.response.data.message
-          : "Password reset failed. Please try again.";
+    } catch (error: any) {
+      const errorMessage = error.response?.data?.message || "Password reset failed. Please try again.";
 
       toast({
         title: "Update Failed",
